@@ -1,0 +1,62 @@
+package com.graduation.project.ecommerce.vinfastauto.configs.security;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+/**
+ * Cấu hình Spring Security
+ * TODO: Thêm JWT filter, OAuth2, CORS, v.v. sau
+ */
+@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
+public class SecurityConfig {
+
+        // Các endpoint công khai (không cần xác thực)
+        private static final String[] PUBLIC_URLS = {
+                        "/.well-known/jwks.json",
+                        "/auth/**",
+                        "/products/**",
+                        "/swagger-ui/**",
+                        "/api-docs/**",
+                        "/actuator/**",
+        };
+
+        @Bean
+        public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+                http
+                                .csrf(AbstractHttpConfigurer::disable)
+                                .cors(Customizer.withDefaults())
+                                .sessionManagement(session -> session
+                                                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                                .authorizeHttpRequests(auth -> {
+                                        for (String url : PUBLIC_URLS) {
+                                                auth.requestMatchers(
+                                                                org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
+                                                                                .withDefaults().matcher(url))
+                                                                .permitAll();
+                                        }
+                                        auth.anyRequest().authenticated();
+                                });
+
+                // TODO: Thêm JWT authentication filter
+                // http.addFilterBefore(jwtAuthFilter,
+                // UsernamePasswordAuthenticationFilter.class);
+
+                return http.build();
+        }
+
+        @Bean
+        public PasswordEncoder passwordEncoder() {
+                return new BCryptPasswordEncoder();
+        }
+}
