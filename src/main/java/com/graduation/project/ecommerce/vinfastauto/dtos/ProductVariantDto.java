@@ -22,5 +22,5 @@ public class ProductVariantDto {
     private Integer rangePerCharge;
     private BigDecimal price;
     private BigDecimal batterySubscriptionPrice;
-    private List<VariantColorDto> colors;
+    private List<ProductSkuDto> skus;
 }

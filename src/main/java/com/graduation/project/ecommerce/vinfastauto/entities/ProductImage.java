@@ -31,22 +31,16 @@ public class ProductImage {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(name = "product_code", nullable = false, length = 50)
-    private String productCode;
-
-    /** Nullable — nếu null thì là ảnh chung của product */
-    @Column(name = "sku", length = 50)
+    @Column(name = "sku", nullable = false, length = 50)
     private String sku;
 
     @Column(name = "image_url", nullable = false)
     private String imageUrl;
 
-    /** Đây có phải ảnh thumbnail không? */
     @Column(name = "is_thumbnail")
     @Builder.Default
     private Boolean isThumbnail = false;
 
-    /** Thứ tự hiển thị */
     @Column(name = "display_order")
     @Builder.Default
     private Integer displayOrder = 0;
@@ -54,12 +48,6 @@ public class ProductImage {
     // ===== Relationships =====
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "product_code", referencedColumnName = "product_code",
-            insertable = false, updatable = false)
-    private Product product;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "sku", referencedColumnName = "sku",
-            insertable = false, updatable = false)
-    private VariantColor variantColor;
+    @JoinColumn(name = "sku", referencedColumnName = "sku", insertable = false, updatable = false)
+    private ProductSku skuEntity;
 }

@@ -7,8 +7,8 @@ import org.mapstruct.Mapper;
 
 /**
  * ProductVariant ↔ ProductVariantDto
- * Dùng VariantColorMapper để map nested List<VariantColor> → List<VariantColorDto>
+ * Dùng ProductSkuMapper để map nested List<ProductSku>
  */
-@Mapper(componentModel = "spring", uses = {VariantColorMapper.class})
+@Mapper(componentModel = "spring", uses = {ProductSkuMapper.class})
 public interface ProductVariantMapper extends BaseMapper<ProductVariant, ProductVariantDto> {
 }

@@ -9,11 +9,9 @@ import java.util.List;
 @Repository
 public interface ProductImageRepository extends JpaRepository<ProductImage, Integer> {
 
-    List<ProductImage> findByProductCode(String productCode);
-
-    List<ProductImage> findByProductCodeAndIsThumbnailTrue(String productCode);
-
     List<ProductImage> findBySku(String sku);
 
-    List<ProductImage> findByProductCodeOrderByDisplayOrderAsc(String productCode);
+    List<ProductImage> findBySkuAndIsThumbnailTrue(String sku);
+
+    List<ProductImage> findBySkuOrderByDisplayOrderAsc(String sku);
 }

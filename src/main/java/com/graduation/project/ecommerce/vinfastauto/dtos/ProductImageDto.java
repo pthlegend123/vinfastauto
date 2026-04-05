@@ -12,7 +12,6 @@ import lombok.NoArgsConstructor;
 public class ProductImageDto {
 
     private Integer id;
-    private String productCode;
     private String sku;
     private String imageUrl;
     private Boolean isThumbnail;

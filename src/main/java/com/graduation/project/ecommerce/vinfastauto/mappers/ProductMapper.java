@@ -16,7 +16,7 @@ import org.mapstruct.MappingTarget;
  */
 @Mapper(
     componentModel = "spring",
-    uses = {CarMapper.class, MotorcycleMapper.class, ProductVariantMapper.class, ProductImageMapper.class}
+    uses = {CarMapper.class, MotorcycleMapper.class, ProductVariantMapper.class}
 )
 public interface ProductMapper extends BaseMapper<Product, ProductDto> {
 
@@ -34,7 +34,6 @@ public interface ProductMapper extends BaseMapper<Product, ProductDto> {
     @Mapping(source = "motorcycleSpec", target = "motorcycle")
     // Bỏ qua các quan hệ bidirectional để tránh vòng lặp khi tạo mới
     @Mapping(target = "variants", ignore = true)
-    @Mapping(target = "images",   ignore = true)
     Product toEntity(ProductDto productDto);
 
     // ──────────────── Update Entity từ DTO ────────────────
@@ -43,6 +42,5 @@ public interface ProductMapper extends BaseMapper<Product, ProductDto> {
     @Mapping(source = "carSpec",        target = "car")
     @Mapping(source = "motorcycleSpec", target = "motorcycle")
     @Mapping(target = "variants", ignore = true)
-    @Mapping(target = "images",   ignore = true)
     void updateEntityFromDto(ProductDto productDto, @MappingTarget Product product);
 }

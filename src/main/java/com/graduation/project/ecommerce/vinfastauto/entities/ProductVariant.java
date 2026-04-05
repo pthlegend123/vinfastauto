@@ -72,5 +72,5 @@ public class ProductVariant {
 
     @OneToMany(mappedBy = "variant", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @Builder.Default
-    private List<VariantColor> colors = new ArrayList<>();
+    private List<ProductSku> skus = new ArrayList<>();
 }

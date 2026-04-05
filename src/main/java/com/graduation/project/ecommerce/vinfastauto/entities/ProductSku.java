@@ -20,48 +20,41 @@ import lombok.Setter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Bảng variant_colors — màu sắc & tồn kho của từng phiên bản
- */
 @Entity
-@Table(name = "variant_colors")
+@Table(name = "product_skus")
 @Getter
 @Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class VariantColor {
-
+public class ProductSku {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    /** Mã lưu kho (SKU) dùng làm unique identifier cuối cùng */
     @Column(name = "sku", unique = true, nullable = false, length = 50)
     private String sku;
 
     @Column(name = "variant_code", nullable = false, length = 50)
     private String variantCode;
 
-    @Column(name = "color_name", nullable = false, length = 50)
-    private String colorName;
-
-    /** Mã màu HEX, VD: #1E90FF */
-    @Column(name = "color_hex", length = 10)
-    private String colorHex;
+    @Column(name = "color_code", nullable = false, length = 20)
+    private String colorCode;
 
     @Column(name = "stock_quantity")
     @Builder.Default
     private Integer stockQuantity = 0;
 
-    // ===== Relationships =====
-
+    // Relationships
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "variant_code", referencedColumnName = "variant_code",
-            insertable = false, updatable = false)
+    @JoinColumn(name = "variant_code", referencedColumnName = "variant_code", insertable = false, updatable = false)
     private ProductVariant variant;
 
-    @OneToMany(mappedBy = "variantColor", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "color_code", referencedColumnName = "color_code", insertable = false, updatable = false)
+    private MasterColor color;
+
+    @OneToMany(mappedBy = "skuEntity", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @Builder.Default
     private List<ProductImage> images = new ArrayList<>();
 }
