@@ -21,6 +21,18 @@ public enum ErrorCode {
 
     // Product
     PRODUCT_NOT_FOUND(3001, "Không tìm thấy sản phẩm", HttpStatus.NOT_FOUND),
+
+    // Customer
+    CUSTOMER_NOT_FOUND(4001, "Không tìm thấy khách hàng", HttpStatus.NOT_FOUND),
+
+    // Employee
+    EMPLOYEE_NOT_FOUND(5001, "Không tìm thấy nhân viên", HttpStatus.NOT_FOUND),
+
+    // Auth / Registration
+    USERNAME_ALREADY_EXISTS(6001, "Tên đăng nhập đã tồn tại", HttpStatus.CONFLICT),
+    PHONE_ALREADY_EXISTS(6002, "Số điện thoại đã được sử dụng", HttpStatus.CONFLICT),
+    EMAIL_ALREADY_EXISTS(6003, "Email đã được sử dụng", HttpStatus.CONFLICT),
+    IMAGE_UPLOAD_FAILED(6004, "Upload ảnh thất bại", HttpStatus.INTERNAL_SERVER_ERROR),
     ;
 
     private final int code;

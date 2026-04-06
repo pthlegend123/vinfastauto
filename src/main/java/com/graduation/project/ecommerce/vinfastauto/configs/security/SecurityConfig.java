@@ -1,5 +1,6 @@
 package com.graduation.project.ecommerce.vinfastauto.configs.security;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -11,20 +12,20 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-/**
- * Cấu hình Spring Security
- * TODO: Thêm JWT filter, OAuth2, CORS, v.v. sau
- */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
 
-        // Các endpoint công khai (không cần xác thực)
+        private final JwtAuthFilter jwtAuthFilter;
+
         private static final String[] PUBLIC_URLS = {
                         "/.well-known/jwks.json",
-                        "/auth/**",
+                        "/auth/customer/**",       // Kênh public: đăng ký & đăng nhập khách hàng
+                        "/internal/auth/login",    // Kênh internal: nhân viên/manager đăng nhập
                         "/products/**",
                         "/swagger-ui/**",
                         "/api-docs/**",
@@ -32,7 +33,7 @@ public class SecurityConfig {
         };
 
         @Bean
-        public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
                 http
                                 .csrf(AbstractHttpConfigurer::disable)
                                 .cors(Customizer.withDefaults())
@@ -46,17 +47,14 @@ public class SecurityConfig {
                                                                 .permitAll();
                                         }
                                         auth.anyRequest().authenticated();
-                                });
-
-                // TODO: Thêm JWT authentication filter
-                // http.addFilterBefore(jwtAuthFilter,
-                // UsernamePasswordAuthenticationFilter.class);
+                                })
+                                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
                 return http.build();
         }
 
         @Bean
-        public PasswordEncoder passwordEncoder() {
+        PasswordEncoder passwordEncoder() {
                 return new BCryptPasswordEncoder();
         }
 }
