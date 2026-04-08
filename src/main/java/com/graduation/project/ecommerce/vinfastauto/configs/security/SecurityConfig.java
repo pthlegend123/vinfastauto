@@ -26,6 +26,7 @@ public class SecurityConfig {
                         "/.well-known/jwks.json",
                         "/auth/customer/**",       // Kênh public: đăng ký & đăng nhập khách hàng
                         "/internal/auth/login",    // Kênh internal: nhân viên/manager đăng nhập
+                        "/otp/**",                 // Luồng đăng ký OTP 3 bước
                         "/products/**",
                         "/swagger-ui/**",
                         "/api-docs/**",

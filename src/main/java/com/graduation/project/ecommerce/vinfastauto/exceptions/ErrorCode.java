@@ -33,6 +33,29 @@ public enum ErrorCode {
     PHONE_ALREADY_EXISTS(6002, "Số điện thoại đã được sử dụng", HttpStatus.CONFLICT),
     EMAIL_ALREADY_EXISTS(6003, "Email đã được sử dụng", HttpStatus.CONFLICT),
     IMAGE_UPLOAD_FAILED(6004, "Upload ảnh thất bại", HttpStatus.INTERNAL_SERVER_ERROR),
+
+    // OTP
+    OTP_NOT_FOUND(7001, "Không tìm thấy mã OTP hoặc mã đã hết hạn", HttpStatus.BAD_REQUEST),
+    OTP_INVALID(7002, "Mã OTP không đúng", HttpStatus.BAD_REQUEST),
+    OTP_NOT_VERIFIED(7003, "Số điện thoại chưa được xác thực OTP", HttpStatus.BAD_REQUEST),
+
+    // Test Drive
+    TEST_DRIVE_NOT_FOUND(8001, "Không tìm thấy lịch lái thử", HttpStatus.NOT_FOUND),
+    TEST_DRIVE_DATE_INVALID(8002, "Ngày lái thử phải từ 1 giờ trở lên kể từ bây giờ", HttpStatus.BAD_REQUEST),
+    TEST_DRIVE_DUPLICATE_BOOKING(8003, "Đã có lịch lái thử sản phẩm này vào ngày này", HttpStatus.CONFLICT),
+    TEST_DRIVE_INVALID_STATUS_TRANSITION(8004, "Chuyển trạng thái lịch lái thử không hợp lệ", HttpStatus.BAD_REQUEST),
+
+    // Order
+    ORDER_NOT_FOUND(9001, "Không tìm thấy đơn hàng", HttpStatus.NOT_FOUND),
+    ORDER_INVALID_STATUS_TRANSITION(9002, "Chuyển trạng thái đơn hàng không hợp lệ", HttpStatus.BAD_REQUEST),
+    ORDER_ALREADY_CANCELLED(9003, "Đơn hàng đã bị hủy", HttpStatus.BAD_REQUEST),
+
+    // Invoice
+    INVOICE_NOT_FOUND(10001, "Không tìm thấy hóa đơn", HttpStatus.NOT_FOUND),
+
+    // KYC
+    KYC_ALREADY_VERIFIED(11001, "Khách hàng đã được xác minh KYC", HttpStatus.BAD_REQUEST),
+    KYC_DOCUMENT_MISSING(11002, "Thiếu tài liệu KYC bắt buộc", HttpStatus.BAD_REQUEST),
     ;
 
     private final int code;

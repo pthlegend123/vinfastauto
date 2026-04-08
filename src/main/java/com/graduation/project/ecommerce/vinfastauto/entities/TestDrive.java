@@ -72,8 +72,27 @@ public class TestDrive {
     @JoinColumn(name = "product_code", referencedColumnName = "product_code", nullable = false)
     private Product product;
 
+    @Column(name = "location", length = 255)
+    private String location;
+
+    @Column(name = "expected_duration_minutes")
+    @Builder.Default
+    private Integer expectedDurationMinutes = 60;
+
+    @Column(name = "variant_code", length = 50)
+    private String variantCode;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
+    }
+
+    @jakarta.persistence.PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
     }
 }

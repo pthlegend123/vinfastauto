@@ -20,11 +20,15 @@ public class TestDriveDto {
     private String customerName;
     private String productCode;
     private String productName;
+    private String variantCode;
     private String assignedEmployeeCode;
     private String assignedEmployeeName;
     private LocalDateTime scheduledDate;
+    private String location;
+    private Integer expectedDurationMinutes;
     private String note;
     private String cancellationReason;
     private TestDriveStatus status;
     private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }
