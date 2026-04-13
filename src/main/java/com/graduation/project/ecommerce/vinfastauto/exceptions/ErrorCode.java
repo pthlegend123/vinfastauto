@@ -49,6 +49,7 @@ public enum ErrorCode {
     ORDER_NOT_FOUND(9001, "Không tìm thấy đơn hàng", HttpStatus.NOT_FOUND),
     ORDER_INVALID_STATUS_TRANSITION(9002, "Chuyển trạng thái đơn hàng không hợp lệ", HttpStatus.BAD_REQUEST),
     ORDER_ALREADY_CANCELLED(9003, "Đơn hàng đã bị hủy", HttpStatus.BAD_REQUEST),
+    ORDER_INVALID_STATUS_FOR_INVOICE(9004, "Không thể tạo hóa đơn cho đơn hàng ở trạng thái này", HttpStatus.BAD_REQUEST),
 
     // Invoice
     INVOICE_NOT_FOUND(10001, "Không tìm thấy hóa đơn", HttpStatus.NOT_FOUND),
@@ -56,6 +57,11 @@ public enum ErrorCode {
     // KYC
     KYC_ALREADY_VERIFIED(11001, "Khách hàng đã được xác minh KYC", HttpStatus.BAD_REQUEST),
     KYC_DOCUMENT_MISSING(11002, "Thiếu tài liệu KYC bắt buộc", HttpStatus.BAD_REQUEST),
+
+    // Product variant / SKU
+    VARIANT_NOT_FOUND(12001, "Không tìm thấy phiên bản sản phẩm", HttpStatus.NOT_FOUND),
+    SKU_NOT_FOUND(12002, "Không tìm thấy SKU sản phẩm", HttpStatus.NOT_FOUND),
+    IMAGE_NOT_FOUND(12003, "Không tìm thấy ảnh sản phẩm", HttpStatus.NOT_FOUND),
     ;
 
     private final int code;

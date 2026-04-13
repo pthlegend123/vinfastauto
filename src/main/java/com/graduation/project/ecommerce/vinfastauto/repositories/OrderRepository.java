@@ -2,6 +2,8 @@ package com.graduation.project.ecommerce.vinfastauto.repositories;
 
 import com.graduation.project.ecommerce.vinfastauto.entities.Order;
 import com.graduation.project.ecommerce.vinfastauto.enums.OrderStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -15,11 +17,13 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
 
     boolean existsByOrderCode(String orderCode);
 
-    List<Order> findByCustomer_CustomerCode(String customerCode);
+    Page<Order> findByCustomer_CustomerCode(String customerCode, Pageable pageable);
+
+    Page<Order> findAll(Pageable pageable);
+
+    Page<Order> findByStatus(OrderStatus status, Pageable pageable);
 
     List<Order> findByAssignedEmployee_EmployeeCode(String employeeCode);
-
-    List<Order> findByStatus(OrderStatus status);
 
     List<Order> findByProductSku_Sku(String sku);
 }

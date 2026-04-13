@@ -4,8 +4,11 @@ import com.graduation.project.ecommerce.vinfastauto.configs.security.JwtService;
 import com.graduation.project.ecommerce.vinfastauto.dtos.EmployeeDto;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.EmployeeRegisterRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.LoginRequest;
+import com.graduation.project.ecommerce.vinfastauto.dtos.request.UpdateEmployeeRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.response.EmployeeLoginResponse;
+import com.graduation.project.ecommerce.vinfastauto.dtos.response.PagedResponse;
 import com.graduation.project.ecommerce.vinfastauto.entities.Employee;
+import com.graduation.project.ecommerce.vinfastauto.enums.EmployeeRole;
 import com.graduation.project.ecommerce.vinfastauto.enums.Status;
 import com.graduation.project.ecommerce.vinfastauto.exceptions.AppException;
 import com.graduation.project.ecommerce.vinfastauto.exceptions.ErrorCode;
@@ -14,6 +17,10 @@ import com.graduation.project.ecommerce.vinfastauto.repositories.EmployeeReposit
 import com.graduation.project.ecommerce.vinfastauto.services.EmployeeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,6 +78,100 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .accessToken(token)
                 .employee(employeeMapper.toDto(employee))
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PagedResponse<EmployeeDto> getAllEmployees(int page, int size, String role, String status) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+
+        EmployeeRole roleFilter = parseRole(role);
+        Status statusFilter = parseStatus(status);
+
+        Page<Employee> employeePage;
+        if (roleFilter != null && statusFilter != null) {
+            employeePage = employeeRepository.findByRoleAndStatus(roleFilter, statusFilter, pageable);
+        } else if (roleFilter != null) {
+            employeePage = employeeRepository.findByRole(roleFilter, pageable);
+        } else if (statusFilter != null) {
+            employeePage = employeeRepository.findByStatus(statusFilter, pageable);
+        } else {
+            employeePage = employeeRepository.findAll(pageable);
+        }
+
+        return PagedResponse.<EmployeeDto>builder()
+                .content(employeePage.getContent().stream().map(employeeMapper::toDto).toList())
+                .pageNumber(employeePage.getNumber())
+                .pageSize(employeePage.getSize())
+                .totalElements(employeePage.getTotalElements())
+                .totalPages(employeePage.getTotalPages())
+                .last(employeePage.isLast())
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EmployeeDto getEmployeeByCode(String employeeCode) {
+        Employee employee = employeeRepository.findByEmployeeCode(employeeCode)
+                .orElseThrow(() -> new AppException(ErrorCode.EMPLOYEE_NOT_FOUND));
+        return employeeMapper.toDto(employee);
+    }
+
+    @Override
+    @Transactional
+    public EmployeeDto updateEmployee(String employeeCode, UpdateEmployeeRequest request) {
+        Employee employee = employeeRepository.findByEmployeeCode(employeeCode)
+                .orElseThrow(() -> new AppException(ErrorCode.EMPLOYEE_NOT_FOUND));
+
+        if (request.getPhone() != null && !request.getPhone().equals(employee.getPhone())) {
+            if (employeeRepository.existsByPhoneAndEmployeeCodeNot(request.getPhone(), employeeCode))
+                throw new AppException(ErrorCode.PHONE_ALREADY_EXISTS);
+            employee.setPhone(request.getPhone());
+        }
+        if (request.getFullName() != null) employee.setFullName(request.getFullName());
+        if (request.getEmail() != null) employee.setEmail(request.getEmail());
+
+        return employeeMapper.toDto(employeeRepository.save(employee));
+    }
+
+    @Override
+    @Transactional
+    public void deactivateEmployee(String employeeCode) {
+        Employee employee = employeeRepository.findByEmployeeCode(employeeCode)
+                .orElseThrow(() -> new AppException(ErrorCode.EMPLOYEE_NOT_FOUND));
+        if (employee.getStatus() == Status.INACTIVE)
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        employee.setStatus(Status.INACTIVE);
+        employeeRepository.save(employee);
+    }
+
+    @Override
+    @Transactional
+    public void activateEmployee(String employeeCode) {
+        Employee employee = employeeRepository.findByEmployeeCode(employeeCode)
+                .orElseThrow(() -> new AppException(ErrorCode.EMPLOYEE_NOT_FOUND));
+        if (employee.getStatus() == Status.ACTIVE)
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        employee.setStatus(Status.ACTIVE);
+        employeeRepository.save(employee);
+    }
+
+    private EmployeeRole parseRole(String role) {
+        if (role == null || role.isBlank()) return null;
+        try {
+            return EmployeeRole.valueOf(role.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private Status parseStatus(String status) {
+        if (status == null || status.isBlank()) return null;
+        try {
+            return Status.valueOf(status.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private String generateEmployeeCode() {

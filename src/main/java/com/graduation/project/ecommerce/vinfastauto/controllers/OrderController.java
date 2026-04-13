@@ -1,0 +1,66 @@
+package com.graduation.project.ecommerce.vinfastauto.controllers;
+
+import com.graduation.project.ecommerce.vinfastauto.dtos.OrderDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.request.OrderCancelRequest;
+import com.graduation.project.ecommerce.vinfastauto.dtos.request.OrderCreateRequest;
+import com.graduation.project.ecommerce.vinfastauto.dtos.response.PagedResponse;
+import com.graduation.project.ecommerce.vinfastauto.payloads.ApiResponse;
+import com.graduation.project.ecommerce.vinfastauto.services.OrderService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/orders")
+@RequiredArgsConstructor
+public class OrderController {
+
+    private final OrderService orderService;
+
+    @GetMapping("/my-orders")
+    public ResponseEntity<ApiResponse<PagedResponse<OrderDto>>> getMyOrders(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        String customerCode = getCode();
+        PagedResponse<OrderDto> response = orderService.getMyOrders(customerCode, page, size);
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách đơn hàng thành công", response));
+    }
+
+    @GetMapping("/{orderCode}")
+    public ResponseEntity<ApiResponse<OrderDto>> getMyOrderDetail(
+            @PathVariable String orderCode) {
+        String customerCode = getCode();
+        OrderDto dto = orderService.getMyOrderDetail(customerCode, orderCode);
+        return ResponseEntity.ok(ApiResponse.success("Lấy chi tiết đơn hàng thành công", dto));
+    }
+
+    @PostMapping("/create")
+    public ResponseEntity<ApiResponse<OrderDto>> createOrder(
+            @RequestBody OrderCreateRequest request) {
+        String customerCode = getCode();
+        OrderDto dto = orderService.createOrder(customerCode, request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Tạo đơn hàng thành công", dto));
+    }
+
+    @PostMapping("/{orderCode}/cancel")
+    public ResponseEntity<ApiResponse<OrderDto>> cancelOrder(
+            @PathVariable String orderCode,
+            @RequestBody OrderCancelRequest request) {
+        String customerCode = getCode();
+        OrderDto dto = orderService.cancelMyOrder(customerCode, orderCode, request);
+        return ResponseEntity.ok(ApiResponse.success("Hủy đơn hàng thành công", dto));
+    }
+
+    private String getCode() {
+        return SecurityContextHolder.getContext().getAuthentication().getName();
+    }
+}

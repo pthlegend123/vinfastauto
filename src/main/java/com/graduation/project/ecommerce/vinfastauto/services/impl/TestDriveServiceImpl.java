@@ -17,6 +17,8 @@ import com.graduation.project.ecommerce.vinfastauto.repositories.CustomerReposit
 import com.graduation.project.ecommerce.vinfastauto.repositories.EmployeeRepository;
 import com.graduation.project.ecommerce.vinfastauto.repositories.ProductRepository;
 import com.graduation.project.ecommerce.vinfastauto.repositories.TestDriveRepository;
+import com.graduation.project.ecommerce.vinfastauto.enums.NotificationType;
+import com.graduation.project.ecommerce.vinfastauto.services.NotificationService;
 import com.graduation.project.ecommerce.vinfastauto.services.TestDriveService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +42,7 @@ public class TestDriveServiceImpl implements TestDriveService {
     private final EmployeeRepository employeeRepository;
     private final ProductRepository productRepository;
     private final TestDriveMapper testDriveMapper;
+    private final NotificationService notificationService;
 
     // ===== Customer operations =====
 
@@ -222,6 +225,12 @@ public class TestDriveServiceImpl implements TestDriveService {
         TestDrive updatedTestDrive = testDriveRepository.save(testDrive);
         log.info("Confirmed test drive: {} assigned to employee: {}", testDriveCode, assignedEmployeeCode);
 
+        String customerCode = updatedTestDrive.getCustomer().getCustomerCode();
+        notificationService.createNotification(customerCode, NotificationType.TEST_DRIVE,
+                "Lịch lái thử đã được xác nhận",
+                "Lịch lái thử " + testDriveCode + " của bạn đã được xác nhận.",
+                testDriveCode);
+
         return testDriveMapper.toDto(updatedTestDrive);
     }
 
@@ -240,6 +249,12 @@ public class TestDriveServiceImpl implements TestDriveService {
 
         TestDrive updatedTestDrive = testDriveRepository.save(testDrive);
         log.info("Completed test drive: {}", testDriveCode);
+
+        String customerCode = updatedTestDrive.getCustomer().getCustomerCode();
+        notificationService.createNotification(customerCode, NotificationType.TEST_DRIVE,
+                "Lịch lái thử đã hoàn thành",
+                "Lịch lái thử " + testDriveCode + " của bạn đã hoàn thành. Cảm ơn bạn đã trải nghiệm!",
+                testDriveCode);
 
         return testDriveMapper.toDto(updatedTestDrive);
     }
@@ -261,6 +276,12 @@ public class TestDriveServiceImpl implements TestDriveService {
 
         TestDrive updatedTestDrive = testDriveRepository.save(testDrive);
         log.info("Staff cancelled test drive: {} with reason: {}", testDriveCode, reason);
+
+        String customerCode = updatedTestDrive.getCustomer().getCustomerCode();
+        notificationService.createNotification(customerCode, NotificationType.TEST_DRIVE,
+                "Lịch lái thử đã bị hủy",
+                "Lịch lái thử " + testDriveCode + " đã bị hủy. Lý do: " + reason,
+                testDriveCode);
 
         return testDriveMapper.toDto(updatedTestDrive);
     }

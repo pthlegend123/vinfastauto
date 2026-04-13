@@ -3,6 +3,8 @@ package com.graduation.project.ecommerce.vinfastauto.repositories;
 import com.graduation.project.ecommerce.vinfastauto.entities.Customer;
 import com.graduation.project.ecommerce.vinfastauto.enums.KycStatus;
 import com.graduation.project.ecommerce.vinfastauto.enums.Status;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -26,7 +28,7 @@ public interface CustomerRepository extends JpaRepository<Customer, Integer> {
 
     boolean existsByEmail(String email);
 
-    List<Customer> findByKycStatus(KycStatus kycStatus);
+    Page<Customer> findByKycStatus(KycStatus kycStatus, Pageable pageable);
 
     List<Customer> findByStatus(Status status);
 }

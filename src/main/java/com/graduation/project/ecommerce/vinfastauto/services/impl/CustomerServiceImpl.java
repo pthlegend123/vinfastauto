@@ -3,9 +3,14 @@ package com.graduation.project.ecommerce.vinfastauto.services.impl;
 import com.graduation.project.ecommerce.vinfastauto.configs.security.JwtService;
 import com.graduation.project.ecommerce.vinfastauto.dtos.CustomerDto;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.CustomerRegisterRequest;
+import com.graduation.project.ecommerce.vinfastauto.dtos.request.KycReviewRequest;
+import com.graduation.project.ecommerce.vinfastauto.dtos.request.KycUploadRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.LoginRequest;
+import com.graduation.project.ecommerce.vinfastauto.dtos.request.UpdateProfileRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.response.LoginResponse;
+import com.graduation.project.ecommerce.vinfastauto.dtos.response.PagedResponse;
 import com.graduation.project.ecommerce.vinfastauto.entities.Customer;
+import com.graduation.project.ecommerce.vinfastauto.enums.KycStatus;
 import com.graduation.project.ecommerce.vinfastauto.enums.Status;
 import com.graduation.project.ecommerce.vinfastauto.exceptions.AppException;
 import com.graduation.project.ecommerce.vinfastauto.exceptions.ErrorCode;
@@ -14,6 +19,10 @@ import com.graduation.project.ecommerce.vinfastauto.repositories.CustomerReposit
 import com.graduation.project.ecommerce.vinfastauto.services.CustomerService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -73,6 +82,101 @@ public class CustomerServiceImpl implements CustomerService {
                 .accessToken(token)
                 .customer(customerMapper.toDto(customer))
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CustomerDto getProfile(String customerCode) {
+        Customer customer = findByCode(customerCode);
+        return customerMapper.toDto(customer);
+    }
+
+    @Override
+    @Transactional
+    public CustomerDto updateProfile(String customerCode, UpdateProfileRequest request) {
+        Customer customer = findByCode(customerCode);
+        if (StringUtils.hasText(request.getFullName())) {
+            customer.setFullName(request.getFullName());
+        }
+        if (request.getEmail() != null) {
+            if (StringUtils.hasText(request.getEmail()) && !request.getEmail().equals(customer.getEmail())) {
+                if (customerRepository.existsByEmail(request.getEmail())) {
+                    throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTS);
+                }
+            }
+            customer.setEmail(StringUtils.hasText(request.getEmail()) ? request.getEmail() : null);
+        }
+        return customerMapper.toDto(customerRepository.save(customer));
+    }
+
+    @Override
+    @Transactional
+    public CustomerDto uploadKyc(String customerCode, KycUploadRequest request) {
+        Customer customer = findByCode(customerCode);
+
+        if (customer.getKycStatus() == KycStatus.VERIFIED) {
+            throw new AppException(ErrorCode.KYC_ALREADY_VERIFIED);
+        }
+
+        customer.setIdCardNumber(request.getIdCardNumber());
+        customer.setIdCardFrontUrl(request.getIdCardFrontUrl());
+        customer.setIdCardBackUrl(request.getIdCardBackUrl());
+        customer.setDrivingLicenseNumber(request.getDrivingLicenseNumber());
+        customer.setDrivingLicenseImageUrl(request.getDrivingLicenseImageUrl());
+        customer.setLicenseClass(request.getLicenseClass());
+        customer.setKycStatus(KycStatus.PENDING);
+
+        return customerMapper.toDto(customerRepository.save(customer));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PagedResponse<CustomerDto> getAllCustomers(int page, int size, KycStatus kycStatus) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<Customer> customers = (kycStatus != null)
+                ? customerRepository.findByKycStatus(kycStatus, pageable)
+                : customerRepository.findAll(pageable);
+        return PagedResponse.<CustomerDto>builder()
+                .content(customers.getContent().stream().map(customerMapper::toDto).toList())
+                .pageNumber(customers.getNumber())
+                .pageSize(customers.getSize())
+                .totalElements(customers.getTotalElements())
+                .totalPages(customers.getTotalPages())
+                .last(customers.isLast())
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CustomerDto getCustomerDetail(String customerCode) {
+        return customerMapper.toDto(findByCode(customerCode));
+    }
+
+    @Override
+    @Transactional
+    public CustomerDto reviewKyc(String customerCode, KycReviewRequest request) {
+        Customer customer = findByCode(customerCode);
+
+        if (customer.getKycStatus() == KycStatus.VERIFIED) {
+            throw new AppException(ErrorCode.KYC_ALREADY_VERIFIED);
+        }
+
+        if (request.isApproved()) {
+            customer.setKycStatus(KycStatus.VERIFIED);
+            customer.setKycRejectionReason(null);
+        } else {
+            customer.setKycStatus(KycStatus.REJECTED);
+            customer.setKycRejectionReason(request.getRejectionReason());
+        }
+
+        return customerMapper.toDto(customerRepository.save(customer));
+    }
+
+    // ===== Private helpers =====
+
+    private Customer findByCode(String customerCode) {
+        return customerRepository.findByCustomerCode(customerCode)
+                .orElseThrow(() -> new AppException(ErrorCode.CUSTOMER_NOT_FOUND));
     }
 
     private String generateCustomerCode() {
