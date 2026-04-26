@@ -6,6 +6,7 @@ import com.graduation.project.ecommerce.vinfastauto.dtos.response.PagedResponse;
 import com.graduation.project.ecommerce.vinfastauto.payloads.ApiResponse;
 import com.graduation.project.ecommerce.vinfastauto.services.TestDriveService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
 
 /**
  * Internal endpoints cho test drive — dành cho SALES & MANAGER
@@ -37,10 +40,14 @@ public class InternalTestDriveController {
     @GetMapping
     @PreAuthorize("hasAnyRole('SALES', 'MANAGER')")
     public ResponseEntity<ApiResponse<PagedResponse<TestDriveDto>>> getAllTestDrives(
-            @RequestParam(value = "page", defaultValue = "0", required = false) int page,
-            @RequestParam(value = "size", defaultValue = "10", required = false) int size,
-            @RequestParam(value = "status", required = false) String status) {
-        PagedResponse<TestDriveDto> response = testDriveService.getAllTestDrives(page, size, status);
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String testDriveCode,
+            @RequestParam(required = false) String customerCode,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
+        PagedResponse<TestDriveDto> response = testDriveService.getAllTestDrives(page, size, status, testDriveCode, customerCode, fromDate, toDate);
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách lịch lái thử thành công", response));
     }
 

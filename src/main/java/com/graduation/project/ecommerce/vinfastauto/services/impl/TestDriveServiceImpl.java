@@ -28,6 +28,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -173,21 +174,19 @@ public class TestDriveServiceImpl implements TestDriveService {
 
     @Override
     @Transactional(readOnly = true)
-    public PagedResponse<TestDriveDto> getAllTestDrives(int page, int size, String status) {
+    public PagedResponse<TestDriveDto> getAllTestDrives(int page, int size, String status, String testDriveCode, String customerCode, LocalDate fromDate, LocalDate toDate) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<TestDrive> testDrivePage;
-
+        TestDriveStatus statusEnum = null;
         if (status != null && !status.isEmpty()) {
             try {
-                TestDriveStatus statusEnum = TestDriveStatus.valueOf(status.toUpperCase());
-                testDrivePage = testDriveRepository.findByStatus(statusEnum, pageable);
-            } catch (IllegalArgumentException e) {
-                // Invalid status, return all
-                testDrivePage = testDriveRepository.findAll(pageable);
+                statusEnum = TestDriveStatus.valueOf(status.toUpperCase());
+            } catch (IllegalArgumentException ignored) {
             }
-        } else {
-            testDrivePage = testDriveRepository.findAll(pageable);
         }
+        LocalDateTime from = (fromDate != null) ? fromDate.atStartOfDay() : null;
+        LocalDateTime to = (toDate != null) ? toDate.atTime(23, 59, 59) : null;
+        Page<TestDrive> testDrivePage = testDriveRepository.searchTestDrives(
+                testDriveCode, customerCode, statusEnum, from, to, pageable);
 
         List<TestDriveDto> content = testDrivePage.getContent().stream()
                 .map(testDriveMapper::toDto)

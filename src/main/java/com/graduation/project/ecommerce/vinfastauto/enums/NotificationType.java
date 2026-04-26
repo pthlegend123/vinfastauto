@@ -5,5 +5,6 @@ package com.graduation.project.ecommerce.vinfastauto.enums;
  */
 public enum NotificationType {
     ORDER,
-    TEST_DRIVE
+    TEST_DRIVE,
+    MAINTENANCE
 }

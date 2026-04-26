@@ -33,6 +33,7 @@ public enum ErrorCode {
     PHONE_ALREADY_EXISTS(6002, "Số điện thoại đã được sử dụng", HttpStatus.CONFLICT),
     EMAIL_ALREADY_EXISTS(6003, "Email đã được sử dụng", HttpStatus.CONFLICT),
     IMAGE_UPLOAD_FAILED(6004, "Upload ảnh thất bại", HttpStatus.INTERNAL_SERVER_ERROR),
+    PHONE_NOT_REGISTERED(6005, "Số điện thoại chưa được đăng ký", HttpStatus.NOT_FOUND),
 
     // OTP
     OTP_NOT_FOUND(7001, "Không tìm thấy mã OTP hoặc mã đã hết hạn", HttpStatus.BAD_REQUEST),
@@ -62,6 +63,15 @@ public enum ErrorCode {
     VARIANT_NOT_FOUND(12001, "Không tìm thấy phiên bản sản phẩm", HttpStatus.NOT_FOUND),
     SKU_NOT_FOUND(12002, "Không tìm thấy SKU sản phẩm", HttpStatus.NOT_FOUND),
     IMAGE_NOT_FOUND(12003, "Không tìm thấy ảnh sản phẩm", HttpStatus.NOT_FOUND),
+
+    // Color / SKU
+    COLOR_NOT_FOUND(13001, "Không tìm thấy màu sắc", HttpStatus.NOT_FOUND),
+    SKU_DUPLICATE_COLOR(13002, "Biến thể đã có SKU với màu sắc này", HttpStatus.CONFLICT),
+
+    // Maintenance
+    MAINTENANCE_NOT_FOUND(14001, "Không tìm thấy lịch bảo dưỡng", HttpStatus.NOT_FOUND),
+    MAINTENANCE_INVALID_STATUS_TRANSITION(14002, "Chuyển trạng thái lịch bảo dưỡng không hợp lệ", HttpStatus.BAD_REQUEST),
+    MAINTENANCE_DATE_INVALID(14003, "Ngày hẹn phải từ 1 giờ trở lên kể từ bây giờ", HttpStatus.BAD_REQUEST),
     ;
 
     private final int code;

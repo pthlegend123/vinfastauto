@@ -6,6 +6,8 @@ import com.graduation.project.ecommerce.vinfastauto.dtos.request.OrderCreateRequ
 import com.graduation.project.ecommerce.vinfastauto.dtos.response.PagedResponse;
 import com.graduation.project.ecommerce.vinfastauto.enums.OrderStatus;
 
+import java.time.LocalDate;
+
 public interface OrderService {
 
     // Customer-facing
@@ -15,8 +17,8 @@ public interface OrderService {
     OrderDto cancelMyOrder(String customerCode, String orderCode, OrderCancelRequest request);
 
     // Internal (staff)
-    PagedResponse<OrderDto> getAllOrders(int page, int size, OrderStatus status);
-    OrderDto getOrderDetail(String orderCode);
+    PagedResponse<OrderDto> getAllOrders(int page, int size, OrderStatus status, String orderCode, String customerCode, LocalDate fromDate, LocalDate toDate, String employeeCode, boolean isManager);
+    OrderDto getOrderDetail(String orderCode, String employeeCode, boolean isManager);
     OrderDto updateOrderStatus(String orderCode, OrderStatus newStatus, String employeeCode);
     OrderDto assignEmployee(String orderCode, String employeeCode);
 }

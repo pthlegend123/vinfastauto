@@ -1,7 +1,10 @@
 package com.graduation.project.ecommerce.vinfastauto.entities;
 
+import com.graduation.project.ecommerce.vinfastauto.enums.OtpPurpose;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -46,6 +49,11 @@ public class OtpVerification {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "purpose", nullable = false, length = 30)
+    @Builder.Default
+    private OtpPurpose purpose = OtpPurpose.REGISTER;
 
     @PrePersist
     protected void onCreate() {

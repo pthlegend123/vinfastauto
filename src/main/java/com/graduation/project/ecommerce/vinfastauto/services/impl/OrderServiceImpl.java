@@ -30,6 +30,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -88,7 +90,8 @@ public class OrderServiceImpl implements OrderService {
                 "Đơn hàng mới được tạo",
                 "Đơn hàng " + saved.getOrderCode() + " của bạn đã được tạo thành công. Vui lòng thanh toán đặt cọc.",
                 saved.getOrderCode());
-        return orderMapper.toDto(saved);
+        Order refreshed = findOrderByCode(saved.getOrderCode());
+        return orderMapper.toDto(refreshed);
     }
 
     @Override
@@ -104,25 +107,40 @@ public class OrderServiceImpl implements OrderService {
 
         OrderStatus oldStatus = order.getStatus();
         order.setStatus(OrderStatus.CANCELLED);
-        Order saved = orderRepository.save(order);
-        recordStatusHistory(saved, oldStatus, OrderStatus.CANCELLED, request.getReason());
-        return orderMapper.toDto(saved);
+        orderRepository.save(order);
+        recordStatusHistory(order, oldStatus, OrderStatus.CANCELLED, request.getReason());
+        Order refreshed = findOrderByCode(orderCode);
+        return orderMapper.toDto(refreshed);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public PagedResponse<OrderDto> getAllOrders(int page, int size, OrderStatus status) {
+    public PagedResponse<OrderDto> getAllOrders(int page, int size, OrderStatus status, String orderCode, String customerCode, LocalDate fromDate, LocalDate toDate, String employeeCode, boolean isManager) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<Order> orders = (status != null)
-                ? orderRepository.findByStatus(status, pageable)
-                : orderRepository.findAll(pageable);
+        LocalDateTime from = (fromDate != null) ? fromDate.atStartOfDay() : null;
+        LocalDateTime to = (toDate != null) ? toDate.atTime(23, 59, 59) : null;
+        Page<Order> orders;
+        if (isManager) {
+            orders = orderRepository.searchOrdersForManager(orderCode, customerCode, status, from, to, pageable);
+        } else {
+            orders = orderRepository.searchOrdersForEmployee(employeeCode, orderCode, customerCode, status, from, to, pageable);
+        }
         return buildPagedResponse(orders);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public OrderDto getOrderDetail(String orderCode) {
-        return orderMapper.toDto(findOrderByCode(orderCode));
+    public OrderDto getOrderDetail(String orderCode, String employeeCode, boolean isManager) {
+        Order order = findOrderByCode(orderCode);
+        if (!isManager) {
+            boolean isAssignedToMe = order.getAssignedEmployee() != null
+                    && order.getAssignedEmployee().getEmployeeCode().equals(employeeCode);
+            boolean isUnassigned = order.getAssignedEmployee() == null;
+            if (!isAssignedToMe && !isUnassigned) {
+                throw new AppException(ErrorCode.UNAUTHORIZED);
+            }
+        }
+        return orderMapper.toDto(order);
     }
 
     @Override
@@ -133,6 +151,9 @@ public class OrderServiceImpl implements OrderService {
 
         validateStatusTransition(oldStatus, newStatus);
 
+        Employee employee = employeeRepository.findByEmployeeCode(employeeCode)
+                .orElseThrow(() -> new AppException(ErrorCode.EMPLOYEE_NOT_FOUND));
+        order.setAssignedEmployee(employee);
         order.setStatus(newStatus);
         Order saved = orderRepository.save(order);
         recordStatusHistory(saved, oldStatus, newStatus, "Cập nhật bởi nhân viên: " + employeeCode);
@@ -144,7 +165,8 @@ public class OrderServiceImpl implements OrderService {
                 "Đơn hàng " + orderCode + " " + statusMessage,
                 orderCode);
 
-        return orderMapper.toDto(saved);
+        Order refreshed = findOrderByCode(orderCode);
+        return orderMapper.toDto(refreshed);
     }
 
     @Override
@@ -154,7 +176,8 @@ public class OrderServiceImpl implements OrderService {
         Employee employee = employeeRepository.findByEmployeeCode(employeeCode)
                 .orElseThrow(() -> new AppException(ErrorCode.EMPLOYEE_NOT_FOUND));
         order.setAssignedEmployee(employee);
-        return orderMapper.toDto(orderRepository.save(order));
+        orderRepository.save(order);
+        return orderMapper.toDto(findOrderByCode(orderCode));
     }
 
     // ===== Private helpers =====

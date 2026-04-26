@@ -20,6 +20,9 @@ public interface CustomerService {
     CustomerDto updateProfile(String customerCode, UpdateProfileRequest request);
     CustomerDto uploadKyc(String customerCode, KycUploadRequest request);
 
+    // Quên mật khẩu
+    void resetPassword(String phone, String newPassword);
+
     // Internal (staff)
     PagedResponse<CustomerDto> getAllCustomers(int page, int size, KycStatus kycStatus);
     CustomerDto getCustomerDetail(String customerCode);

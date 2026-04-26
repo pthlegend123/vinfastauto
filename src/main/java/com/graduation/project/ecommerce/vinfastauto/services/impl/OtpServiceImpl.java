@@ -6,6 +6,7 @@ import com.graduation.project.ecommerce.vinfastauto.dtos.request.OtpVerifyReques
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.PhoneRegisterRequest;
 import com.graduation.project.ecommerce.vinfastauto.entities.Customer;
 import com.graduation.project.ecommerce.vinfastauto.entities.OtpVerification;
+import com.graduation.project.ecommerce.vinfastauto.enums.OtpPurpose;
 import com.graduation.project.ecommerce.vinfastauto.exceptions.AppException;
 import com.graduation.project.ecommerce.vinfastauto.exceptions.ErrorCode;
 import com.graduation.project.ecommerce.vinfastauto.mappers.CustomerMapper;
@@ -18,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -46,13 +48,14 @@ public class OtpServiceImpl implements OtpService {
         if (customerRepository.existsByPhone(phone))
             throw new AppException(ErrorCode.PHONE_ALREADY_EXISTS);
 
-        // Xóa OTP cũ của số điện thoại này trước khi tạo mới
-        otpRepository.deleteAllByPhone(phone);
+        // Xóa OTP cũ của số điện thoại này trước khi tạo mới (chỉ loại REGISTER)
+        otpRepository.deleteAllByPhoneAndPurpose(phone, OtpPurpose.REGISTER);
 
         String code = generateOtpCode();
         OtpVerification otp = OtpVerification.builder()
                 .phone(phone)
                 .otpCode(code)
+                .purpose(OtpPurpose.REGISTER)
                 .expiresAt(LocalDateTime.now().plusMinutes(OTP_EXPIRY_MINUTES))
                 .build();
 
@@ -69,11 +72,11 @@ public class OtpServiceImpl implements OtpService {
     @Transactional
     public void verifyOtp(OtpVerifyRequest request) {
         OtpVerification otp = otpRepository
-                .findTopByPhoneAndIsVerifiedFalseAndExpiresAtAfterOrderByCreatedAtDesc(
-                        request.getPhone(), LocalDateTime.now())
+                .findTopByPhoneAndPurposeAndIsVerifiedFalseAndExpiresAtAfterOrderByCreatedAtDesc(
+                        request.getPhone(), OtpPurpose.REGISTER, LocalDateTime.now())
                 .orElseThrow(() -> new AppException(ErrorCode.OTP_NOT_FOUND));
 
-        if (!otp.getOtpCode().equals(request.getOtpCode()))
+        if (!timingSafeEquals(otp.getOtpCode(), request.getOtpCode()))
             throw new AppException(ErrorCode.OTP_INVALID);
 
         otp.setIsVerified(true);
@@ -87,9 +90,9 @@ public class OtpServiceImpl implements OtpService {
     public CustomerDto registerAfterVerify(PhoneRegisterRequest request) {
         String phone = request.getPhone();
 
-        // Security checkpoint: bắt buộc phải có OTP đã xác thực cho số điện thoại này
+        // Security checkpoint: bắt buộc phải có OTP đã xác thực cho số điện thoại này (loại REGISTER)
         OtpVerification verified = otpRepository
-                .findTopByPhoneAndIsVerifiedTrueOrderByCreatedAtDesc(phone)
+                .findTopByPhoneAndPurposeAndIsVerifiedTrueOrderByCreatedAtDesc(phone, OtpPurpose.REGISTER)
                 .orElseThrow(() -> new AppException(ErrorCode.OTP_NOT_VERIFIED));
 
         // Kiểm tra lại phòng trường hợp race condition
@@ -112,6 +115,46 @@ public class OtpServiceImpl implements OtpService {
         return dto;
     }
 
+    // ─── Quên mật khẩu (Khách hàng) ────────────────────────────────────────────
+
+    @Override
+    @Transactional
+    public void sendForgotPasswordOtp(String phone) {
+        if (!customerRepository.existsByPhone(phone))
+            throw new AppException(ErrorCode.PHONE_NOT_REGISTERED);
+
+        // Xóa OTP cũ của số điện thoại này trước khi tạo mới (chỉ loại CUSTOMER_FORGOT_PASSWORD)
+        otpRepository.deleteAllByPhoneAndPurpose(phone, OtpPurpose.CUSTOMER_FORGOT_PASSWORD);
+
+        String code = generateOtpCode();
+        OtpVerification otp = OtpVerification.builder()
+                .phone(phone)
+                .otpCode(code)
+                .purpose(OtpPurpose.CUSTOMER_FORGOT_PASSWORD)
+                .expiresAt(LocalDateTime.now().plusMinutes(OTP_EXPIRY_MINUTES))
+                .build();
+
+        otpRepository.save(otp);
+
+        log.info("[OTP] Gửi mã xác thực quên mật khẩu đến {}: {}", phone, code);
+        System.out.println(">>> [OTP Forgot Password] Số điện thoại: " + phone + " — Mã OTP: " + code);
+    }
+
+    @Override
+    @Transactional
+    public void verifyForgotPasswordOtp(String phone, String otpCode) {
+        OtpVerification otp = otpRepository
+                .findTopByPhoneAndPurposeAndIsVerifiedFalseAndExpiresAtAfterOrderByCreatedAtDesc(
+                        phone, OtpPurpose.CUSTOMER_FORGOT_PASSWORD, LocalDateTime.now())
+                .orElseThrow(() -> new AppException(ErrorCode.OTP_NOT_FOUND));
+
+        if (!timingSafeEquals(otp.getOtpCode(), otpCode))
+            throw new AppException(ErrorCode.OTP_INVALID);
+
+        otp.setIsVerified(true);
+        otpRepository.save(otp);
+    }
+
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
     private String generateOtpCode() {
@@ -125,5 +168,10 @@ public class OtpServiceImpl implements OtpService {
             code = "CUS-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
         } while (customerRepository.existsByCustomerCode(code));
         return code;
+    }
+
+    private boolean timingSafeEquals(String a, String b) {
+        if (a == null || b == null) return false;
+        return MessageDigest.isEqual(a.getBytes(), b.getBytes());
     }
 }

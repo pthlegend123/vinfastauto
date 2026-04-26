@@ -19,6 +19,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Integer> {
 
     Optional<Employee> findByUsername(String username);
 
+    Optional<Employee> findByPhone(String phone);
+
     boolean existsByEmployeeCode(String employeeCode);
 
     boolean existsByUsername(String username);

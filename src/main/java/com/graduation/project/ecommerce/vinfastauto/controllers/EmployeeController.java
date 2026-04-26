@@ -1,11 +1,14 @@
 package com.graduation.project.ecommerce.vinfastauto.controllers;
 
 import com.graduation.project.ecommerce.vinfastauto.dtos.EmployeeDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.request.EmployeeChangePasswordRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.EmployeeRegisterRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.UpdateEmployeeRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.response.PagedResponse;
 import com.graduation.project.ecommerce.vinfastauto.payloads.ApiResponse;
 import com.graduation.project.ecommerce.vinfastauto.services.EmployeeService;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -80,5 +83,28 @@ public class EmployeeController {
             @PathVariable String employeeCode) {
         employeeService.activateEmployee(employeeCode);
         return ResponseEntity.ok(ApiResponse.success("Kích hoạt nhân viên thành công", null));
+    }
+
+    /** PUT /internal/employees/change-password — Nhân viên đổi mật khẩu cá nhân (self-service, authenticated) */
+    @PutMapping("/change-password")
+    public ResponseEntity<ApiResponse<Void>> changePassword(
+            @RequestBody EmployeeChangePasswordRequest request) {
+        // Get the current user's employee code from JWT
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String currentUserCode = auth.getName(); // Contains employeeCode from JWT
+
+        employeeService.changePassword(currentUserCode, request.getCurrentPassword(), request.getNewPassword());
+        return ResponseEntity.ok(ApiResponse.success("Đổi mật khẩu thành công", null));
+    }
+
+    /** PUT /internal/employees/{employeeCode}/change-password — MANAGER đổi mật khẩu nhân viên khác */
+    @PutMapping("/{employeeCode}/change-password")
+    @PreAuthorize("hasRole('MANAGER')")
+    public ResponseEntity<ApiResponse<Void>> changePasswordAsManager(
+            @PathVariable String employeeCode,
+            @RequestBody EmployeeChangePasswordRequest request) {
+        // MANAGER force-resets without needing the employee's current password
+        employeeService.forceChangePassword(employeeCode, request.getNewPassword());
+        return ResponseEntity.ok(ApiResponse.success("Đổi mật khẩu thành công", null));
     }
 }

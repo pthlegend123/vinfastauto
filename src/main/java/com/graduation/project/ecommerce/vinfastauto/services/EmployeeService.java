@@ -22,4 +22,10 @@ public interface EmployeeService {
     void deactivateEmployee(String employeeCode);
 
     void activateEmployee(String employeeCode);
+
+    // Đổi mật khẩu (nhân viên tự dùng)
+    void changePassword(String employeeCode, String currentPassword, String newPassword);
+
+    // MANAGER force-reset password (không cần mật khẩu cũ)
+    void forceChangePassword(String employeeCode, String newPassword);
 }

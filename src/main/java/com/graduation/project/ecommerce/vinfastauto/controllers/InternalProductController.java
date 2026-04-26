@@ -1,10 +1,14 @@
 package com.graduation.project.ecommerce.vinfastauto.controllers;
 
+import com.graduation.project.ecommerce.vinfastauto.dtos.MasterColorDto;
 import com.graduation.project.ecommerce.vinfastauto.dtos.ProductDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.ProductSkuDto;
 import com.graduation.project.ecommerce.vinfastauto.dtos.ProductVariantDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.request.AddColorRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.CreateProductRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.ProductVariantRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.UpdateProductRequest;
+import com.graduation.project.ecommerce.vinfastauto.dtos.response.PagedResponse;
 import com.graduation.project.ecommerce.vinfastauto.payloads.ApiResponse;
 import com.graduation.project.ecommerce.vinfastauto.services.ProductService;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -24,12 +29,29 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/internal/products")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('MANAGER')")
 public class InternalProductController {
 
     private final ProductService productService;
 
+    @GetMapping
+    @PreAuthorize("hasAnyRole('MANAGER', 'SALES')")
+    public ResponseEntity<ApiResponse<PagedResponse<ProductDto>>> getAllProducts(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String search) {
+        PagedResponse<ProductDto> products = productService.getAllProductsInternal(page, size, search);
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách sản phẩm thành công", products));
+    }
+
+    @GetMapping("/{productCode}")
+    @PreAuthorize("hasAnyRole('MANAGER', 'SALES')")
+    public ResponseEntity<ApiResponse<ProductDto>> getProductByCode(@PathVariable String productCode) {
+        ProductDto product = productService.getProductByCode(productCode);
+        return ResponseEntity.ok(ApiResponse.success("Lấy chi tiết sản phẩm thành công", product));
+    }
+
     @PostMapping
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ApiResponse<ProductDto>> createProduct(@RequestBody CreateProductRequest request) {
         ProductDto dto = productService.createProduct(request);
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -37,6 +59,7 @@ public class InternalProductController {
     }
 
     @PutMapping("/{productCode}")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ApiResponse<ProductDto>> updateProduct(
             @PathVariable String productCode,
             @RequestBody UpdateProductRequest request) {
@@ -45,12 +68,14 @@ public class InternalProductController {
     }
 
     @DeleteMapping("/{productCode}")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ApiResponse<Void>> deleteProduct(@PathVariable String productCode) {
         productService.deleteProduct(productCode);
         return ResponseEntity.ok(ApiResponse.success("Xóa sản phẩm thành công", null));
     }
 
     @PostMapping("/{productCode}/variants")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ApiResponse<ProductVariantDto>> addVariant(
             @PathVariable String productCode,
             @RequestBody ProductVariantRequest request) {
@@ -60,6 +85,7 @@ public class InternalProductController {
     }
 
     @PutMapping("/{productCode}/variants/{variantCode}")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ApiResponse<ProductVariantDto>> updateVariant(
             @PathVariable String productCode,
             @PathVariable String variantCode,
@@ -69,6 +95,7 @@ public class InternalProductController {
     }
 
     @DeleteMapping("/{productCode}/variants/{variantCode}")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ApiResponse<Void>> deleteVariant(
             @PathVariable String productCode,
             @PathVariable String variantCode) {
@@ -77,6 +104,7 @@ public class InternalProductController {
     }
 
     @PostMapping("/variants/{variantCode}/images")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ApiResponse<String>> uploadImage(
             @PathVariable String variantCode,
             @RequestParam String sku,
@@ -88,8 +116,36 @@ public class InternalProductController {
     }
 
     @DeleteMapping("/images/{imageId}")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<ApiResponse<Void>> deleteImage(@PathVariable Integer imageId) {
         productService.deleteProductImage(imageId);
         return ResponseEntity.ok(ApiResponse.success("Xóa ảnh thành công", null));
+    }
+
+    @GetMapping("/master-colors")
+    @PreAuthorize("hasAnyRole('MANAGER', 'SALES')")
+    public ResponseEntity<ApiResponse<java.util.List<MasterColorDto>>> getAllMasterColors() {
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách màu sắc thành công", productService.getAllMasterColors()));
+    }
+
+    @PostMapping("/{productCode}/variants/{variantCode}/colors")
+    @PreAuthorize("hasRole('MANAGER')")
+    public ResponseEntity<ApiResponse<ProductSkuDto>> addColor(
+            @PathVariable String productCode,
+            @PathVariable String variantCode,
+            @RequestBody AddColorRequest request) {
+        ProductSkuDto dto = productService.addColorToVariant(productCode, variantCode, request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Thêm màu sắc thành công", dto));
+    }
+
+    @DeleteMapping("/{productCode}/variants/{variantCode}/colors/{colorCode}")
+    @PreAuthorize("hasRole('MANAGER')")
+    public ResponseEntity<ApiResponse<Void>> removeColor(
+            @PathVariable String productCode,
+            @PathVariable String variantCode,
+            @PathVariable String colorCode) {
+        productService.removeColorFromVariant(productCode, variantCode, colorCode);
+        return ResponseEntity.ok(ApiResponse.success("Xóa màu sắc thành công", null));
     }
 }

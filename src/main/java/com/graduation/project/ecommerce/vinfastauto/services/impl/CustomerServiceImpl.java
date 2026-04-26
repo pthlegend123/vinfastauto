@@ -130,6 +130,18 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
+    @Transactional
+    public void resetPassword(String phone, String newPassword) {
+        Customer customer = customerRepository.findByPhone(phone)
+                .orElseThrow(() -> new AppException(ErrorCode.CUSTOMER_NOT_FOUND));
+
+        customer.setPasswordHash(passwordEncoder.encode(newPassword));
+        customerRepository.save(customer);
+
+        log.info("Customer with phone {} has reset password", phone);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public PagedResponse<CustomerDto> getAllCustomers(int page, int size, KycStatus kycStatus) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));

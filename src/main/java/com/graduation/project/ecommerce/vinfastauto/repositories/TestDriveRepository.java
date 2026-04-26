@@ -34,9 +34,45 @@ public interface TestDriveRepository extends JpaRepository<TestDrive, Integer> {
 
     List<TestDrive> findByScheduledDateBetween(LocalDateTime from, LocalDateTime to);
 
+    @Query("SELECT td FROM TestDrive td WHERE " +
+            "(td.assignedEmployee.employeeCode = :employeeCode OR td.assignedEmployee IS NULL)")
+    Page<TestDrive> findVisibleToEmployee(
+            @Param("employeeCode") String employeeCode,
+            Pageable pageable);
+
+    @Query("SELECT td FROM TestDrive td WHERE td.status = :status " +
+            "AND (td.assignedEmployee.employeeCode = :employeeCode OR td.assignedEmployee IS NULL)")
+    Page<TestDrive> findByStatusVisibleToEmployee(
+            @Param("status") TestDriveStatus status,
+            @Param("employeeCode") String employeeCode,
+            Pageable pageable);
+
     /**
      * Kiểm tra xem khách hàng đã đặt lịch lái thử sản phẩm này vào ngày này chưa
      */
+    @Query("SELECT td FROM TestDrive td WHERE " +
+            "(:testDriveCode IS NULL OR td.testDriveCode = :testDriveCode) AND " +
+            "(:customerCode IS NULL OR td.customer.customerCode = :customerCode) AND " +
+            "(:status IS NULL OR td.status = :status) AND " +
+            "(:fromDate IS NULL OR td.scheduledDate >= :fromDate) AND " +
+            "(:toDate IS NULL OR td.scheduledDate <= :toDate)")
+    Page<TestDrive> searchTestDrives(
+            @Param("testDriveCode") String testDriveCode,
+            @Param("customerCode") String customerCode,
+            @Param("status") TestDriveStatus status,
+            @Param("fromDate") LocalDateTime fromDate,
+            @Param("toDate") LocalDateTime toDate,
+            Pageable pageable);
+
+    @Query("SELECT td.product.productCode, td.product.name, COUNT(td) " +
+            "FROM TestDrive td GROUP BY td.product.productCode, td.product.name ORDER BY COUNT(td) DESC")
+    List<Object[]> testDriveCountByProduct();
+
+    @Query("SELECT td.assignedEmployee.employeeCode, td.assignedEmployee.fullName, COUNT(td) " +
+            "FROM TestDrive td WHERE td.assignedEmployee IS NOT NULL " +
+            "GROUP BY td.assignedEmployee.employeeCode, td.assignedEmployee.fullName ORDER BY COUNT(td) DESC")
+    List<Object[]> testDriveCountByEmployee();
+
     @Query("SELECT COUNT(td) > 0 FROM TestDrive td " +
             "WHERE td.customer.customerCode = :customerCode " +
             "AND td.product.productCode = :productCode " +

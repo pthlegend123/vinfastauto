@@ -130,6 +130,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         }
         if (request.getFullName() != null) employee.setFullName(request.getFullName());
         if (request.getEmail() != null) employee.setEmail(request.getEmail());
+        if (request.getNewPassword() != null && !request.getNewPassword().isBlank())
+            employee.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
 
         return employeeMapper.toDto(employeeRepository.save(employee));
     }
@@ -154,6 +156,31 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw new AppException(ErrorCode.INVALID_REQUEST);
         employee.setStatus(Status.ACTIVE);
         employeeRepository.save(employee);
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(String employeeCode, String currentPassword, String newPassword) {
+        Employee employee = employeeRepository.findByEmployeeCode(employeeCode)
+                .orElseThrow(() -> new AppException(ErrorCode.EMPLOYEE_NOT_FOUND));
+
+        if (!passwordEncoder.matches(currentPassword, employee.getPasswordHash()))
+            throw new AppException(ErrorCode.WRONG_PASSWORD);
+
+        employee.setPasswordHash(passwordEncoder.encode(newPassword));
+        employeeRepository.save(employee);
+
+        log.info("Employee {} has changed password", employeeCode);
+    }
+
+    @Override
+    @Transactional
+    public void forceChangePassword(String employeeCode, String newPassword) {
+        Employee employee = employeeRepository.findByEmployeeCode(employeeCode)
+                .orElseThrow(() -> new AppException(ErrorCode.EMPLOYEE_NOT_FOUND));
+        employee.setPasswordHash(passwordEncoder.encode(newPassword));
+        employeeRepository.save(employee);
+        log.info("Manager force-reset password for employee {}", employeeCode);
     }
 
     private EmployeeRole parseRole(String role) {

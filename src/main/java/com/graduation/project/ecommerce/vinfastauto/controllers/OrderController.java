@@ -1,10 +1,12 @@
 package com.graduation.project.ecommerce.vinfastauto.controllers;
 
+import com.graduation.project.ecommerce.vinfastauto.dtos.InvoiceDto;
 import com.graduation.project.ecommerce.vinfastauto.dtos.OrderDto;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.OrderCancelRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.OrderCreateRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.response.PagedResponse;
 import com.graduation.project.ecommerce.vinfastauto.payloads.ApiResponse;
+import com.graduation.project.ecommerce.vinfastauto.services.InvoiceService;
 import com.graduation.project.ecommerce.vinfastauto.services.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,12 +20,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/orders")
 @RequiredArgsConstructor
 public class OrderController {
 
     private final OrderService orderService;
+    private final InvoiceService invoiceService;
 
     @GetMapping("/my-orders")
     public ResponseEntity<ApiResponse<PagedResponse<OrderDto>>> getMyOrders(
@@ -58,6 +63,15 @@ public class OrderController {
         String customerCode = getCode();
         OrderDto dto = orderService.cancelMyOrder(customerCode, orderCode, request);
         return ResponseEntity.ok(ApiResponse.success("Hủy đơn hàng thành công", dto));
+    }
+
+    @GetMapping("/{orderCode}/invoices")
+    public ResponseEntity<ApiResponse<List<InvoiceDto>>> getOrderInvoices(
+            @PathVariable String orderCode) {
+        String customerCode = getCode();
+        orderService.getMyOrderDetail(customerCode, orderCode);
+        List<InvoiceDto> invoices = invoiceService.getInvoicesByOrder(orderCode);
+        return ResponseEntity.ok(ApiResponse.success("Lấy hóa đơn thành công", invoices));
     }
 
     private String getCode() {

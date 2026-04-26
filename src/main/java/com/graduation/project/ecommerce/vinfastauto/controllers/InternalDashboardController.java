@@ -1,6 +1,9 @@
 package com.graduation.project.ecommerce.vinfastauto.controllers;
 
 import com.graduation.project.ecommerce.vinfastauto.dtos.DashboardStatsDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.stats.EmployeeStatsDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.stats.ProductStatsDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.stats.RevenueStatsDto;
 import com.graduation.project.ecommerce.vinfastauto.payloads.ApiResponse;
 import com.graduation.project.ecommerce.vinfastauto.services.DashboardService;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +23,21 @@ public class InternalDashboardController {
 
     @GetMapping("/stats")
     public ResponseEntity<ApiResponse<DashboardStatsDto>> getStats() {
-        DashboardStatsDto stats = dashboardService.getStats();
-        return ResponseEntity.ok(ApiResponse.success("Dashboard stats", stats));
+        return ResponseEntity.ok(ApiResponse.success("Dashboard stats", dashboardService.getStats()));
+    }
+
+    @GetMapping("/revenue")
+    public ResponseEntity<ApiResponse<RevenueStatsDto>> getRevenueStats() {
+        return ResponseEntity.ok(ApiResponse.success("Revenue stats", dashboardService.getRevenueStats()));
+    }
+
+    @GetMapping("/products")
+    public ResponseEntity<ApiResponse<ProductStatsDto>> getProductStats() {
+        return ResponseEntity.ok(ApiResponse.success("Product stats", dashboardService.getProductStats()));
+    }
+
+    @GetMapping("/employees")
+    public ResponseEntity<ApiResponse<EmployeeStatsDto>> getEmployeeStats() {
+        return ResponseEntity.ok(ApiResponse.success("Employee stats", dashboardService.getEmployeeStats()));
     }
 }

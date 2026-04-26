@@ -19,8 +19,8 @@ public class CloudinaryService {
         Map<?, ?> params1 = ObjectUtils.asMap(
                 "folder", "vinfastauto",
                 "use_filename", true,
-                "unique_filename", false,
-                "overwrite", true,
+                "unique_filename", true,
+                "overwrite", false,
                 "resource_type", "auto");
 
         Map<?, ?> uploadResult = cloudinary.uploader().upload(file.getBytes(), params1);

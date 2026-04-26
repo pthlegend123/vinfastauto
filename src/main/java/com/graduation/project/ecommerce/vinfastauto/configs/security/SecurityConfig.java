@@ -24,9 +24,9 @@ public class SecurityConfig {
 
         private static final String[] PUBLIC_URLS = {
                         "/.well-known/jwks.json",
-                        "/auth/customer/**",       // Kênh public: đăng ký & đăng nhập khách hàng
-                        "/internal/auth/login",    // Kênh internal: nhân viên/manager đăng nhập
-                        "/otp/**",                 // Luồng đăng ký OTP 3 bước
+                        "/auth/customer/**",                      // Kênh public: đăng ký & đăng nhập khách hàng
+                        "/internal/auth/**",                       // Kênh internal: nhân viên/manager đăng nhập + forgot password
+                        "/otp/**",                                 // Luồng đăng ký OTP 3 bước
                         "/products/**",
                         "/swagger-ui/**",
                         "/api-docs/**",

@@ -9,4 +9,8 @@ import java.util.Optional;
 @Repository
 public interface ProductSkuRepository extends JpaRepository<ProductSku, Integer> {
     Optional<ProductSku> findBySku(String sku);
+
+    boolean existsBySku(String sku);
+
+    Optional<ProductSku> findByVariantCodeAndColorCode(String variantCode, String colorCode);
 }

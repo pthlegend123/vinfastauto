@@ -9,4 +9,6 @@ import java.util.Optional;
 @Repository
 public interface MasterColorRepository extends JpaRepository<MasterColor, Integer> {
     Optional<MasterColor> findByColorCode(String colorCode);
+
+    boolean existsByColorCode(String colorCode);
 }

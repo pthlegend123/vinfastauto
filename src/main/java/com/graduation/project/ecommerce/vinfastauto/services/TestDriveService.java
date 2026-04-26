@@ -6,6 +6,7 @@ import com.graduation.project.ecommerce.vinfastauto.dtos.request.TestDriveCreate
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.TestDriveUpdateRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.response.PagedResponse;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -43,9 +44,9 @@ public interface TestDriveService {
     // ===== Staff operations =====
 
     /**
-     * Lấy danh sách lịch lái thử với phân trang (toàn bộ hoặc lọc theo trạng thái)
+     * Lấy danh sách lịch lái thử với phân trang (toàn bộ hoặc lọc theo trạng thái và tìm kiếm)
      */
-    PagedResponse<TestDriveDto> getAllTestDrives(int page, int size, String status);
+    PagedResponse<TestDriveDto> getAllTestDrives(int page, int size, String status, String testDriveCode, String customerCode, LocalDate fromDate, LocalDate toDate);
 
     /**
      * Nhân viên xác nhận lịch lái thử

@@ -3,6 +3,16 @@ package com.graduation.project.ecommerce.vinfastauto.services.impl;
 import com.graduation.project.ecommerce.vinfastauto.dtos.DashboardStatsDto;
 import com.graduation.project.ecommerce.vinfastauto.dtos.OrderDto;
 import com.graduation.project.ecommerce.vinfastauto.dtos.TestDriveDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.stats.EmployeeOrderStatDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.stats.EmployeeStatsDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.stats.EmployeeTestDriveStatDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.stats.MonthlyRevenueStatDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.stats.OrderStatusStatDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.stats.ProductOrderStatDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.stats.ProductStatsDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.stats.ProductTestDriveStatDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.stats.RevenueStatsDto;
+import com.graduation.project.ecommerce.vinfastauto.enums.OrderStatus;
 import com.graduation.project.ecommerce.vinfastauto.enums.Status;
 import com.graduation.project.ecommerce.vinfastauto.enums.TestDriveStatus;
 import com.graduation.project.ecommerce.vinfastauto.mappers.OrderMapper;
@@ -17,7 +27,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -33,6 +45,7 @@ public class DashboardServiceImpl implements DashboardService {
     private final TestDriveMapper testDriveMapper;
 
     @Override
+    @Transactional(readOnly = true)
     public DashboardStatsDto getStats() {
         long totalCustomers = customerRepository.count();
         long totalProducts = productRepository.count();
@@ -62,6 +75,104 @@ public class DashboardServiceImpl implements DashboardService {
                 .activeEmployees(activeEmployees)
                 .recentOrders(recentOrders)
                 .recentTestDrives(recentTestDrives)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RevenueStatsDto getRevenueStats() {
+        List<Object[]> statusRows = orderRepository.countAndRevenueByStatus();
+        List<OrderStatusStatDto> ordersByStatus = statusRows.stream()
+                .map(row -> OrderStatusStatDto.builder()
+                        .status(((OrderStatus) row[0]).name())
+                        .count(((Number) row[1]).longValue())
+                        .totalRevenue((BigDecimal) row[2])
+                        .build())
+                .toList();
+
+        BigDecimal totalRevenue = ordersByStatus.stream()
+                .filter(s -> s.getStatus().equals(OrderStatus.DELIVERED.name()))
+                .map(OrderStatusStatDto::getTotalRevenue)
+                .findFirst()
+                .orElse(BigDecimal.ZERO);
+
+        long totalDeliveredOrders = ordersByStatus.stream()
+                .filter(s -> s.getStatus().equals(OrderStatus.DELIVERED.name()))
+                .map(OrderStatusStatDto::getCount)
+                .findFirst()
+                .orElse(0L);
+
+        List<Object[]> monthlyRows = orderRepository.monthlyRevenue();
+        List<MonthlyRevenueStatDto> monthlyRevenue = monthlyRows.stream()
+                .map(row -> MonthlyRevenueStatDto.builder()
+                        .year(((Number) row[0]).intValue())
+                        .month(((Number) row[1]).intValue())
+                        .revenue((BigDecimal) row[2])
+                        .orderCount(((Number) row[3]).longValue())
+                        .build())
+                .toList();
+
+        return RevenueStatsDto.builder()
+                .totalRevenue(totalRevenue)
+                .totalDeliveredOrders(totalDeliveredOrders)
+                .ordersByStatus(ordersByStatus)
+                .monthlyRevenue(monthlyRevenue)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductStatsDto getProductStats() {
+        List<Object[]> orderRows = orderRepository.orderStatsByProduct();
+        List<ProductOrderStatDto> productOrders = orderRows.stream()
+                .map(row -> ProductOrderStatDto.builder()
+                        .productCode((String) row[0])
+                        .productName((String) row[1])
+                        .orderCount(((Number) row[2]).longValue())
+                        .totalRevenue((BigDecimal) row[3])
+                        .build())
+                .toList();
+
+        List<Object[]> testDriveRows = testDriveRepository.testDriveCountByProduct();
+        List<ProductTestDriveStatDto> productTestDrives = testDriveRows.stream()
+                .map(row -> ProductTestDriveStatDto.builder()
+                        .productCode((String) row[0])
+                        .productName((String) row[1])
+                        .testDriveCount(((Number) row[2]).longValue())
+                        .build())
+                .toList();
+
+        return ProductStatsDto.builder()
+                .productOrders(productOrders)
+                .productTestDrives(productTestDrives)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EmployeeStatsDto getEmployeeStats() {
+        List<Object[]> orderRows = orderRepository.orderStatsByEmployee();
+        List<EmployeeOrderStatDto> employeeOrders = orderRows.stream()
+                .map(row -> EmployeeOrderStatDto.builder()
+                        .employeeCode((String) row[0])
+                        .employeeName((String) row[1])
+                        .orderCount(((Number) row[2]).longValue())
+                        .totalRevenue((BigDecimal) row[3])
+                        .build())
+                .toList();
+
+        List<Object[]> testDriveRows = testDriveRepository.testDriveCountByEmployee();
+        List<EmployeeTestDriveStatDto> employeeTestDrives = testDriveRows.stream()
+                .map(row -> EmployeeTestDriveStatDto.builder()
+                        .employeeCode((String) row[0])
+                        .employeeName((String) row[1])
+                        .testDriveCount(((Number) row[2]).longValue())
+                        .build())
+                .toList();
+
+        return EmployeeStatsDto.builder()
+                .employeeOrders(employeeOrders)
+                .employeeTestDrives(employeeTestDrives)
                 .build();
     }
 }
