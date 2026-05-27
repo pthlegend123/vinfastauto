@@ -23,7 +23,7 @@ public class ProductController {
     @GetMapping("/get-all")
     public ResponseEntity<ApiResponse<PagedResponse<ProductDto>>> getAllProducts(
             @RequestParam(value = "page", defaultValue = "0", required = false) int page,
-            @RequestParam(value = "size", defaultValue = "10", required = false) int size,
+            @RequestParam(value = "size", defaultValue = "20", required = false) int size,
             @RequestParam(value = "sortBy", defaultValue = AppConstants.DEFAULT_SORT_BY, required = false) String sortBy,
             @RequestParam(value = "sortDir", defaultValue = AppConstants.DEFAULT_SORT_DIR, required = false) String sortDir
     ) {

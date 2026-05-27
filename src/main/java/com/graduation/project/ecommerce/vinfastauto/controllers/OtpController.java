@@ -28,9 +28,9 @@ public class OtpController {
     private final OtpService otpService;
 
     @PostMapping("/send")
-    public ResponseEntity<ApiResponse<Void>> sendOtp(@RequestBody OtpSendRequest request) {
-        otpService.sendOtp(request);
-        return ResponseEntity.ok(ApiResponse.success("Mã OTP đã được gửi đến số điện thoại của bạn", null));
+    public ResponseEntity<ApiResponse<String>> sendOtp(@RequestBody OtpSendRequest request) {
+        String telegramBotSession = otpService.sendOtp(request);
+        return ResponseEntity.ok(ApiResponse.success("Truy cập đường dẫn để nhận OTP", telegramBotSession));
     }
 
     @PostMapping("/verify")

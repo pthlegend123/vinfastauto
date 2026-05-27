@@ -49,10 +49,10 @@ public class CustomerAuthController {
 
     /** POST /auth/customer/forgot-password/send-otp — Bước 1: Gửi OTP */
     @PostMapping("/forgot-password/send-otp")
-    public ResponseEntity<ApiResponse<Void>> sendForgotPasswordOtp(
+    public ResponseEntity<ApiResponse<String>> sendForgotPasswordOtp(
             @RequestBody ForgotPasswordSendOtpRequest request) {
-        otpService.sendForgotPasswordOtp(request.getPhone());
-        return ResponseEntity.ok(ApiResponse.success("Mã OTP đã được gửi đến số điện thoại của bạn.", null));
+        String sessionUrl = otpService.sendForgotPasswordOtp(request.getPhone());
+        return ResponseEntity.ok(ApiResponse.success("Mã OTP đã được gửi. Vui lòng truy cập Telegram để nhận.", sessionUrl));
     }
 
     /** POST /auth/customer/forgot-password/verify-otp — Bước 2: Xác thực OTP */

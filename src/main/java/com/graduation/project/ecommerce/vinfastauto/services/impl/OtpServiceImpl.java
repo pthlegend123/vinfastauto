@@ -13,6 +13,7 @@ import com.graduation.project.ecommerce.vinfastauto.mappers.CustomerMapper;
 import com.graduation.project.ecommerce.vinfastauto.repositories.CustomerRepository;
 import com.graduation.project.ecommerce.vinfastauto.repositories.OtpVerificationRepository;
 import com.graduation.project.ecommerce.vinfastauto.services.OtpService;
+import com.graduation.project.ecommerce.vinfastauto.services.TelegramService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,7 +23,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -35,6 +38,7 @@ public class OtpServiceImpl implements OtpService {
     private final CustomerRepository customerRepository;
     private final PasswordEncoder passwordEncoder;
     private final CustomerMapper customerMapper;
+    private final TelegramService telegramService;
 
     private final SecureRandom random = new SecureRandom();
 
@@ -42,7 +46,7 @@ public class OtpServiceImpl implements OtpService {
 
     @Override
     @Transactional
-    public void sendOtp(OtpSendRequest request) {
+    public String sendOtp(OtpSendRequest request) {
         String phone = request.getPhone();
 
         if (customerRepository.existsByPhone(phone))
@@ -60,10 +64,7 @@ public class OtpServiceImpl implements OtpService {
                 .build();
 
         otpRepository.save(otp);
-
-        // Thay thế bằng SMS gateway thực tế khi production
-        log.info("[OTP] Gửi mã xác thực đến {}: {}", phone, code);
-        System.out.println(">>> [OTP] Số điện thoại: " + phone + " — Mã OTP: " + code);
+        return telegramService.generateSession(phone);
     }
 
     // ─── Bước 2 ───────────────────────────────────────────────────────────────
@@ -90,7 +91,8 @@ public class OtpServiceImpl implements OtpService {
     public CustomerDto registerAfterVerify(PhoneRegisterRequest request) {
         String phone = request.getPhone();
 
-        // Security checkpoint: bắt buộc phải có OTP đã xác thực cho số điện thoại này (loại REGISTER)
+        // Security checkpoint: bắt buộc phải có OTP đã xác thực cho số điện thoại này
+        // (loại REGISTER)
         OtpVerification verified = otpRepository
                 .findTopByPhoneAndPurposeAndIsVerifiedTrueOrderByCreatedAtDesc(phone, OtpPurpose.REGISTER)
                 .orElseThrow(() -> new AppException(ErrorCode.OTP_NOT_VERIFIED));
@@ -99,7 +101,11 @@ public class OtpServiceImpl implements OtpService {
         if (customerRepository.existsByPhone(phone))
             throw new AppException(ErrorCode.PHONE_ALREADY_EXISTS);
 
+        if (customerRepository.existsByUsername(request.getUsername()))
+            throw new AppException(ErrorCode.USERNAME_ALREADY_EXISTS);
+
         Customer customer = Customer.builder()
+                .username(request.getUsername())
                 .customerCode(generateCustomerCode())
                 .fullName(request.getFullName())
                 .phone(phone)
@@ -119,11 +125,12 @@ public class OtpServiceImpl implements OtpService {
 
     @Override
     @Transactional
-    public void sendForgotPasswordOtp(String phone) {
+    public String sendForgotPasswordOtp(String phone) {
         if (!customerRepository.existsByPhone(phone))
             throw new AppException(ErrorCode.PHONE_NOT_REGISTERED);
 
-        // Xóa OTP cũ của số điện thoại này trước khi tạo mới (chỉ loại CUSTOMER_FORGOT_PASSWORD)
+        // Xóa OTP cũ của số điện thoại này trước khi tạo mới (chỉ loại
+        // CUSTOMER_FORGOT_PASSWORD)
         otpRepository.deleteAllByPhoneAndPurpose(phone, OtpPurpose.CUSTOMER_FORGOT_PASSWORD);
 
         String code = generateOtpCode();
@@ -135,9 +142,7 @@ public class OtpServiceImpl implements OtpService {
                 .build();
 
         otpRepository.save(otp);
-
-        log.info("[OTP] Gửi mã xác thực quên mật khẩu đến {}: {}", phone, code);
-        System.out.println(">>> [OTP Forgot Password] Số điện thoại: " + phone + " — Mã OTP: " + code);
+        return telegramService.generateSession(phone);
     }
 
     @Override
@@ -171,7 +176,8 @@ public class OtpServiceImpl implements OtpService {
     }
 
     private boolean timingSafeEquals(String a, String b) {
-        if (a == null || b == null) return false;
+        if (a == null || b == null)
+            return false;
         return MessageDigest.isEqual(a.getBytes(), b.getBytes());
     }
 }

@@ -31,6 +31,7 @@ public class SecurityConfig {
                         "/swagger-ui/**",
                         "/api-docs/**",
                         "/actuator/**",
+                        "/telegram/**"
         };
 
         @Bean

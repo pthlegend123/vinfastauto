@@ -42,6 +42,7 @@ class OtpServiceImplTest {
     @Mock private CustomerRepository customerRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private CustomerMapper customerMapper;
+    @Mock private TelegramService telegramService;
 
     @InjectMocks
     private OtpServiceImpl otpService;
