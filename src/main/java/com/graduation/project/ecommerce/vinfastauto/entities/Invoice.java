@@ -80,9 +80,4 @@ public class Invoice {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "creator_employee_code", referencedColumnName = "employee_code", nullable = true)
     private Employee creatorEmployee;
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
 }

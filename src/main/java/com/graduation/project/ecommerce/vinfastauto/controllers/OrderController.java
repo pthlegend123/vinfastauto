@@ -1,5 +1,6 @@
 package com.graduation.project.ecommerce.vinfastauto.controllers;
 
+import com.graduation.project.ecommerce.vinfastauto.configs.VnpayConfig;
 import com.graduation.project.ecommerce.vinfastauto.dtos.InvoiceDto;
 import com.graduation.project.ecommerce.vinfastauto.dtos.OrderDto;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.OrderCancelRequest;
@@ -8,6 +9,7 @@ import com.graduation.project.ecommerce.vinfastauto.dtos.response.PagedResponse;
 import com.graduation.project.ecommerce.vinfastauto.payloads.ApiResponse;
 import com.graduation.project.ecommerce.vinfastauto.services.InvoiceService;
 import com.graduation.project.ecommerce.vinfastauto.services.OrderService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.io.UnsupportedEncodingException;
 import java.util.List;
 
 @RestController
@@ -48,12 +51,12 @@ public class OrderController {
     }
 
     @PostMapping("/create")
-    public ResponseEntity<ApiResponse<OrderDto>> createOrder(
-            @RequestBody OrderCreateRequest request) {
+    public ResponseEntity<?> createOrder(
+            @RequestBody OrderCreateRequest request, HttpServletRequest req) throws UnsupportedEncodingException {
         String customerCode = getCode();
-        OrderDto dto = orderService.createOrder(customerCode, request);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Tạo đơn hàng thành công", dto));
+        String clientIp = VnpayConfig.getIpAddress(req);
+        String paymentUrl = orderService.createOrder(customerCode, request, clientIp);
+        return ResponseEntity.ok(ApiResponse.success("Tạo mới đơn hàng thành công, vui lòng thanh toán",paymentUrl));
     }
 
     @PostMapping("/{orderCode}/cancel")

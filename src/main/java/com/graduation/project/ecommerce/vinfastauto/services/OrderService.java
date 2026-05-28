@@ -6,6 +6,7 @@ import com.graduation.project.ecommerce.vinfastauto.dtos.request.OrderCreateRequ
 import com.graduation.project.ecommerce.vinfastauto.dtos.response.PagedResponse;
 import com.graduation.project.ecommerce.vinfastauto.enums.OrderStatus;
 
+import java.io.UnsupportedEncodingException;
 import java.time.LocalDate;
 
 public interface OrderService {
@@ -13,7 +14,7 @@ public interface OrderService {
     // Customer-facing
     PagedResponse<OrderDto> getMyOrders(String customerCode, int page, int size);
     OrderDto getMyOrderDetail(String customerCode, String orderCode);
-    OrderDto createOrder(String customerCode, OrderCreateRequest request);
+    String createOrder(String customerCode, OrderCreateRequest request, String clientIp) throws UnsupportedEncodingException;
     OrderDto cancelMyOrder(String customerCode, String orderCode, OrderCancelRequest request);
 
     // Internal (staff)

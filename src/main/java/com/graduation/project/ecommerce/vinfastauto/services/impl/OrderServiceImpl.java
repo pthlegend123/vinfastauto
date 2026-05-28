@@ -21,6 +21,7 @@ import com.graduation.project.ecommerce.vinfastauto.repositories.OrderStatusHist
 import com.graduation.project.ecommerce.vinfastauto.repositories.ProductSkuRepository;
 import com.graduation.project.ecommerce.vinfastauto.services.NotificationService;
 import com.graduation.project.ecommerce.vinfastauto.services.OrderService;
+import com.graduation.project.ecommerce.vinfastauto.services.VnpayService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -30,6 +31,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.UnsupportedEncodingException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -46,6 +48,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderStatusHistoryRepository orderStatusHistoryRepository;
     private final OrderMapper orderMapper;
     private final NotificationService notificationService;
+    private final VnpayService  vnpayService;
 
     @Override
     @Transactional(readOnly = true)
@@ -67,7 +70,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public OrderDto createOrder(String customerCode, OrderCreateRequest request) {
+    public String createOrder(String customerCode, OrderCreateRequest request, String clientIp) throws UnsupportedEncodingException {
         Customer customer = customerRepository.findByCustomerCode(customerCode)
                 .orElseThrow(() -> new AppException(ErrorCode.CUSTOMER_NOT_FOUND));
 
@@ -90,8 +93,7 @@ public class OrderServiceImpl implements OrderService {
                 "Đơn hàng mới được tạo",
                 "Đơn hàng " + saved.getOrderCode() + " của bạn đã được tạo thành công. Vui lòng thanh toán đặt cọc.",
                 saved.getOrderCode());
-        Order refreshed = findOrderByCode(saved.getOrderCode());
-        return orderMapper.toDto(refreshed);
+        return vnpayService.createOrderUrl(saved.getDepositAmount().longValueExact(), saved.getOrderCode(), clientIp);
     }
 
     @Override
