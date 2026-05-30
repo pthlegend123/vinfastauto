@@ -57,6 +57,8 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
     })
     Page<Order> findByStatus(OrderStatus status, Pageable pageable);
 
+    long countByStatus(OrderStatus status);
+
     List<Order> findByAssignedEmployee_EmployeeCode(String employeeCode);
 
     List<Order> findByProductSku_Sku(String sku);
@@ -89,17 +91,29 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
         "productSku.variant.product"
     })
     @Query("SELECT o FROM Order o WHERE " +
-        "(:orderCode IS NULL OR o.orderCode = :orderCode) AND " +
-        "(:customerCode IS NULL OR o.customer.customerCode = :customerCode) AND " +
+        "(:orderCode IS NULL OR LOWER(o.orderCode) LIKE LOWER(CONCAT('%', :orderCode, '%'))) AND " +
+        "(:customerQuery IS NULL OR LOWER(o.customer.customerCode) LIKE LOWER(CONCAT('%', :customerQuery, '%')) " +
+        "OR LOWER(o.customer.fullName) LIKE LOWER(CONCAT('%', :customerQuery, '%')) " +
+        "OR LOWER(o.customer.phone) LIKE LOWER(CONCAT('%', :customerQuery, '%'))) AND " +
         "(:status IS NULL OR o.status = :status) AND " +
         "(:fromDate IS NULL OR o.createdAt >= :fromDate) AND " +
-        "(:toDate IS NULL OR o.createdAt <= :toDate)")
+        "(:toDate IS NULL OR o.createdAt <= :toDate) AND " +
+        "(:assignedEmployeeCode IS NULL " +
+        "OR (:assignedEmployeeCode = 'UNASSIGNED' AND o.assignedEmployee IS NULL) " +
+        "OR o.assignedEmployee.employeeCode = :assignedEmployeeCode) AND " +
+        "(:skuKeyword IS NULL OR LOWER(o.productSku.sku) LIKE LOWER(CONCAT('%', :skuKeyword, '%')) " +
+        "OR LOWER(COALESCE(o.productSku.variant.product.productCode, '')) LIKE LOWER(CONCAT('%', :skuKeyword, '%')) " +
+        "OR LOWER(COALESCE(o.productSku.variant.product.name, '')) LIKE LOWER(CONCAT('%', :skuKeyword, '%')) " +
+        "OR LOWER(COALESCE(o.productSku.variant.variantName, '')) LIKE LOWER(CONCAT('%', :skuKeyword, '%')) " +
+        "OR LOWER(COALESCE(o.productSku.color.colorName, '')) LIKE LOWER(CONCAT('%', :skuKeyword, '%')))")
     Page<Order> searchOrdersForManager(
         @Param("orderCode") String orderCode,
-        @Param("customerCode") String customerCode,
+        @Param("customerQuery") String customerQuery,
         @Param("status") OrderStatus status,
         @Param("fromDate") LocalDateTime fromDate,
         @Param("toDate") LocalDateTime toDate,
+        @Param("assignedEmployeeCode") String assignedEmployeeCode,
+        @Param("skuKeyword") String skuKeyword,
         Pageable pageable);
 
     @EntityGraph(attributePaths = {
@@ -111,18 +125,30 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
     })
     @Query("SELECT o FROM Order o WHERE " +
         "(o.assignedEmployee.employeeCode = :employeeCode OR o.assignedEmployee IS NULL) AND " +
-        "(:orderCode IS NULL OR o.orderCode = :orderCode) AND " +
-        "(:customerCode IS NULL OR o.customer.customerCode = :customerCode) AND " +
+        "(:orderCode IS NULL OR LOWER(o.orderCode) LIKE LOWER(CONCAT('%', :orderCode, '%'))) AND " +
+        "(:customerQuery IS NULL OR LOWER(o.customer.customerCode) LIKE LOWER(CONCAT('%', :customerQuery, '%')) " +
+        "OR LOWER(o.customer.fullName) LIKE LOWER(CONCAT('%', :customerQuery, '%')) " +
+        "OR LOWER(o.customer.phone) LIKE LOWER(CONCAT('%', :customerQuery, '%'))) AND " +
         "(:status IS NULL OR o.status = :status) AND " +
         "(:fromDate IS NULL OR o.createdAt >= :fromDate) AND " +
-        "(:toDate IS NULL OR o.createdAt <= :toDate)")
+        "(:toDate IS NULL OR o.createdAt <= :toDate) AND " +
+        "(:assignedEmployeeCode IS NULL " +
+        "OR (:assignedEmployeeCode = 'UNASSIGNED' AND o.assignedEmployee IS NULL) " +
+        "OR o.assignedEmployee.employeeCode = :assignedEmployeeCode) AND " +
+        "(:skuKeyword IS NULL OR LOWER(o.productSku.sku) LIKE LOWER(CONCAT('%', :skuKeyword, '%')) " +
+        "OR LOWER(COALESCE(o.productSku.variant.product.productCode, '')) LIKE LOWER(CONCAT('%', :skuKeyword, '%')) " +
+        "OR LOWER(COALESCE(o.productSku.variant.product.name, '')) LIKE LOWER(CONCAT('%', :skuKeyword, '%')) " +
+        "OR LOWER(COALESCE(o.productSku.variant.variantName, '')) LIKE LOWER(CONCAT('%', :skuKeyword, '%')) " +
+        "OR LOWER(COALESCE(o.productSku.color.colorName, '')) LIKE LOWER(CONCAT('%', :skuKeyword, '%')))")
     Page<Order> searchOrdersForEmployee(
         @Param("employeeCode") String employeeCode,
         @Param("orderCode") String orderCode,
-        @Param("customerCode") String customerCode,
+        @Param("customerQuery") String customerQuery,
         @Param("status") OrderStatus status,
         @Param("fromDate") LocalDateTime fromDate,
         @Param("toDate") LocalDateTime toDate,
+        @Param("assignedEmployeeCode") String assignedEmployeeCode,
+        @Param("skuKeyword") String skuKeyword,
         Pageable pageable);
 
     @Query("SELECT o.status, COUNT(o), COALESCE(SUM(o.totalPrice), 0) FROM Order o GROUP BY o.status")

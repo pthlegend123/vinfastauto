@@ -21,6 +21,7 @@ public enum ErrorCode {
 
     // Product
     PRODUCT_NOT_FOUND(3001, "Không tìm thấy sản phẩm", HttpStatus.NOT_FOUND),
+    PRODUCT_OUT_OF_STOCK(3002, "Sản phẩm đã hết hàng", HttpStatus.CONFLICT),
 
     // Customer
     CUSTOMER_NOT_FOUND(4001, "Không tìm thấy khách hàng", HttpStatus.NOT_FOUND),
@@ -54,10 +55,12 @@ public enum ErrorCode {
 
     // Invoice
     INVOICE_NOT_FOUND(10001, "Không tìm thấy hóa đơn", HttpStatus.NOT_FOUND),
+    VNPAY_REFUND_FAILED(10002, "Hoàn tiền VNPay thất bại", HttpStatus.BAD_GATEWAY),
 
     // KYC
     KYC_ALREADY_VERIFIED(11001, "Khách hàng đã được xác minh KYC", HttpStatus.BAD_REQUEST),
     KYC_DOCUMENT_MISSING(11002, "Thiếu tài liệu KYC bắt buộc", HttpStatus.BAD_REQUEST),
+    KYC_NOT_VERIFIED(11003, "Vui lòng hoàn tất định danh KYC trước khi đăng ký lái thử", HttpStatus.FORBIDDEN),
 
     // Product variant / SKU
     VARIANT_NOT_FOUND(12001, "Không tìm thấy phiên bản sản phẩm", HttpStatus.NOT_FOUND),

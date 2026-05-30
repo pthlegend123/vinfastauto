@@ -28,6 +28,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -143,11 +145,24 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     @Transactional(readOnly = true)
-    public PagedResponse<CustomerDto> getAllCustomers(int page, int size, KycStatus kycStatus) {
+    public PagedResponse<CustomerDto> getAllCustomers(
+            int page,
+            int size,
+            KycStatus kycStatus,
+            String search,
+            LocalDate fromDate,
+            LocalDate toDate) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        Page<Customer> customers = (kycStatus != null)
-                ? customerRepository.findByKycStatus(kycStatus, pageable)
-                : customerRepository.findAll(pageable);
+        LocalDateTime from = fromDate != null ? fromDate.atStartOfDay() : null;
+        LocalDateTime to = toDate != null ? toDate.atTime(23, 59, 59) : null;
+        String normalizedSearch = StringUtils.hasText(search) ? search.trim() : null;
+        Page<Customer> customers = customerRepository.searchCustomers(
+                normalizedSearch,
+                kycStatus,
+                from,
+                to,
+                pageable
+        );
         return PagedResponse.<CustomerDto>builder()
                 .content(customers.getContent().stream().map(customerMapper::toDto).toList())
                 .pageNumber(customers.getNumber())

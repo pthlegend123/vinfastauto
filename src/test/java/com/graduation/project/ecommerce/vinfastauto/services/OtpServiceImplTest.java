@@ -40,6 +40,7 @@ class OtpServiceImplTest {
 
     @Mock private OtpVerificationRepository otpRepository;
     @Mock private CustomerRepository customerRepository;
+    @Mock private EmployeeRepository employeeRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private CustomerMapper customerMapper;
     @Mock private TelegramService telegramService;
@@ -354,6 +355,102 @@ class OtpServiceImplTest {
                     .isInstanceOf(AppException.class)
                     .satisfies(e -> assertThat(((AppException) e).getErrorCode())
                             .isEqualTo(ErrorCode.OTP_INVALID));
+        }
+    }
+
+    @Nested
+    @DisplayName("employee forgot password OTP")
+    class EmployeeForgotPasswordOtp {
+
+        @Test
+        @DisplayName("sendEmployeeForgotPasswordOtp_unknownPhone_throwsPhoneNotRegistered")
+        void sendEmployeeForgotPasswordOtp_unknownPhone_throwsPhoneNotRegistered() {
+            when(employeeRepository.existsByPhone("0909999999")).thenReturn(false);
+
+            assertThatThrownBy(() -> otpService.sendEmployeeForgotPasswordOtp("0909999999"))
+                    .isInstanceOf(AppException.class)
+                    .extracting(e -> ((AppException) e).getErrorCode())
+                    .isEqualTo(ErrorCode.PHONE_NOT_REGISTERED);
+
+            verify(otpRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("sendEmployeeForgotPasswordOtp_registeredPhone_savesEmployeePurpose")
+        void sendEmployeeForgotPasswordOtp_registeredPhone_savesEmployeePurpose() {
+            when(employeeRepository.existsByPhone("0912345678")).thenReturn(true);
+            when(otpRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            otpService.sendEmployeeForgotPasswordOtp("0912345678");
+
+            ArgumentCaptor<OtpVerification> captor = ArgumentCaptor.forClass(OtpVerification.class);
+            verify(otpRepository).save(captor.capture());
+
+            OtpVerification saved = captor.getValue();
+            assertThat(saved.getPhone()).isEqualTo("0912345678");
+            assertThat(saved.getPurpose()).isEqualTo(OtpPurpose.EMPLOYEE_FORGOT_PASSWORD);
+            assertThat(saved.getOtpCode()).matches("\\d{6}");
+            verify(otpRepository).deleteAllByPhoneAndPurpose(
+                    "0912345678", OtpPurpose.EMPLOYEE_FORGOT_PASSWORD);
+        }
+
+        @Test
+        @DisplayName("verifyEmployeeForgotPasswordOtp_matchingCode_marksVerified")
+        void verifyEmployeeForgotPasswordOtp_matchingCode_marksVerified() {
+            OtpVerification otp = OtpVerification.builder()
+                    .phone("0912345678")
+                    .otpCode("123456")
+                    .purpose(OtpPurpose.EMPLOYEE_FORGOT_PASSWORD)
+                    .isVerified(false)
+                    .expiresAt(LocalDateTime.now().plusMinutes(5))
+                    .build();
+
+            when(otpRepository.findTopByPhoneAndPurposeAndIsVerifiedFalseAndExpiresAtAfterOrderByCreatedAtDesc(
+                    eq("0912345678"), eq(OtpPurpose.EMPLOYEE_FORGOT_PASSWORD), any()))
+                    .thenReturn(Optional.of(otp));
+
+            otpService.verifyEmployeeForgotPasswordOtp("0912345678", "123456");
+
+            assertThat(otp.getIsVerified()).isTrue();
+            verify(otpRepository).save(otp);
+        }
+
+        @Test
+        @DisplayName("verifyEmployeeForgotPasswordOtp_wrongCode_throwsOtpInvalid")
+        void verifyEmployeeForgotPasswordOtp_wrongCode_throwsOtpInvalid() {
+            OtpVerification otp = OtpVerification.builder()
+                    .phone("0912345678")
+                    .otpCode("123456")
+                    .purpose(OtpPurpose.EMPLOYEE_FORGOT_PASSWORD)
+                    .isVerified(false)
+                    .expiresAt(LocalDateTime.now().plusMinutes(5))
+                    .build();
+
+            when(otpRepository.findTopByPhoneAndPurposeAndIsVerifiedFalseAndExpiresAtAfterOrderByCreatedAtDesc(
+                    eq("0912345678"), eq(OtpPurpose.EMPLOYEE_FORGOT_PASSWORD), any()))
+                    .thenReturn(Optional.of(otp));
+
+            assertThatThrownBy(() -> otpService.verifyEmployeeForgotPasswordOtp("0912345678", "000000"))
+                    .isInstanceOf(AppException.class)
+                    .extracting(e -> ((AppException) e).getErrorCode())
+                    .isEqualTo(ErrorCode.OTP_INVALID);
+        }
+
+        @Test
+        @DisplayName("consumeVerifiedEmployeeForgotPasswordOtp_verifiedOtp_deletesOtp")
+        void consumeVerifiedEmployeeForgotPasswordOtp_verifiedOtp_deletesOtp() {
+            OtpVerification verified = OtpVerification.builder()
+                    .phone("0912345678")
+                    .purpose(OtpPurpose.EMPLOYEE_FORGOT_PASSWORD)
+                    .isVerified(true)
+                    .build();
+            when(otpRepository.findTopByPhoneAndPurposeAndIsVerifiedTrueOrderByCreatedAtDesc(
+                    "0912345678", OtpPurpose.EMPLOYEE_FORGOT_PASSWORD))
+                    .thenReturn(Optional.of(verified));
+
+            otpService.consumeVerifiedEmployeeForgotPasswordOtp("0912345678");
+
+            verify(otpRepository).delete(verified);
         }
     }
 

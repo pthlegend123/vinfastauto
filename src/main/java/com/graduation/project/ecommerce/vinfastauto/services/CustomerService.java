@@ -10,6 +10,8 @@ import com.graduation.project.ecommerce.vinfastauto.dtos.response.LoginResponse;
 import com.graduation.project.ecommerce.vinfastauto.dtos.response.PagedResponse;
 import com.graduation.project.ecommerce.vinfastauto.enums.KycStatus;
 
+import java.time.LocalDate;
+
 public interface CustomerService {
 
     CustomerDto register(CustomerRegisterRequest request);
@@ -24,7 +26,13 @@ public interface CustomerService {
     void resetPassword(String phone, String newPassword);
 
     // Internal (staff)
-    PagedResponse<CustomerDto> getAllCustomers(int page, int size, KycStatus kycStatus);
+    PagedResponse<CustomerDto> getAllCustomers(
+            int page,
+            int size,
+            KycStatus kycStatus,
+            String search,
+            LocalDate fromDate,
+            LocalDate toDate);
     CustomerDto getCustomerDetail(String customerCode);
     CustomerDto reviewKyc(String customerCode, KycReviewRequest request);
 }

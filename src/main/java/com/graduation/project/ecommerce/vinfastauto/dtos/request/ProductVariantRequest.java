@@ -14,5 +14,4 @@ public class ProductVariantRequest {
     private String batteryCapacity;
     private Integer rangePerCharge;
     private BigDecimal price;
-    private BigDecimal batterySubscriptionPrice;
 }

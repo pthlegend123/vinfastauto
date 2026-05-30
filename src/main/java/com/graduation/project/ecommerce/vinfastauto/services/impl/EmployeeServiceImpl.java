@@ -175,6 +175,21 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     @Transactional
+    public void resetForgotPassword(String phone, String newPassword) {
+        Employee employee = employeeRepository.findByPhone(phone)
+                .orElseThrow(() -> new AppException(ErrorCode.PHONE_NOT_REGISTERED));
+
+        if (employee.getStatus() != Status.ACTIVE)
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+
+        employee.setPasswordHash(passwordEncoder.encode(newPassword));
+        employeeRepository.save(employee);
+
+        log.info("Employee {} reset password via forgot-password OTP", employee.getEmployeeCode());
+    }
+
+    @Override
+    @Transactional
     public void forceChangePassword(String employeeCode, String newPassword) {
         Employee employee = employeeRepository.findByEmployeeCode(employeeCode)
                 .orElseThrow(() -> new AppException(ErrorCode.EMPLOYEE_NOT_FOUND));

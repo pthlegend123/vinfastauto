@@ -22,6 +22,11 @@ public interface MaintenanceBookingRepository extends JpaRepository<MaintenanceB
 
     List<MaintenanceBooking> findByCustomer_CustomerCode(String customerCode);
 
+    long countByStatusInAndScheduledDateBetween(
+            List<MaintenanceStatus> statuses,
+            LocalDateTime from,
+            LocalDateTime to);
+
     @Query("SELECT mb FROM MaintenanceBooking mb WHERE " +
             "(:bookingCode IS NULL OR mb.bookingCode LIKE %:bookingCode%) AND " +
             "(:customerCode IS NULL OR mb.customer.customerCode LIKE %:customerCode%) AND " +

@@ -11,6 +11,7 @@ import com.graduation.project.ecommerce.vinfastauto.exceptions.AppException;
 import com.graduation.project.ecommerce.vinfastauto.exceptions.ErrorCode;
 import com.graduation.project.ecommerce.vinfastauto.mappers.CustomerMapper;
 import com.graduation.project.ecommerce.vinfastauto.repositories.CustomerRepository;
+import com.graduation.project.ecommerce.vinfastauto.repositories.EmployeeRepository;
 import com.graduation.project.ecommerce.vinfastauto.repositories.OtpVerificationRepository;
 import com.graduation.project.ecommerce.vinfastauto.services.OtpService;
 import com.graduation.project.ecommerce.vinfastauto.services.TelegramService;
@@ -23,9 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -36,13 +35,12 @@ public class OtpServiceImpl implements OtpService {
 
     private final OtpVerificationRepository otpRepository;
     private final CustomerRepository customerRepository;
+    private final EmployeeRepository employeeRepository;
     private final PasswordEncoder passwordEncoder;
     private final CustomerMapper customerMapper;
     private final TelegramService telegramService;
 
     private final SecureRandom random = new SecureRandom();
-
-    // ─── Bước 1 ───────────────────────────────────────────────────────────────
 
     @Override
     @Transactional
@@ -52,52 +50,28 @@ public class OtpServiceImpl implements OtpService {
         if (customerRepository.existsByPhone(phone))
             throw new AppException(ErrorCode.PHONE_ALREADY_EXISTS);
 
-        // Xóa OTP cũ của số điện thoại này trước khi tạo mới (chỉ loại REGISTER)
         otpRepository.deleteAllByPhoneAndPurpose(phone, OtpPurpose.REGISTER);
 
-        String code = generateOtpCode();
-        OtpVerification otp = OtpVerification.builder()
-                .phone(phone)
-                .otpCode(code)
-                .purpose(OtpPurpose.REGISTER)
-                .expiresAt(LocalDateTime.now().plusMinutes(OTP_EXPIRY_MINUTES))
-                .build();
-
+        OtpVerification otp = buildOtp(phone, OtpPurpose.REGISTER);
         otpRepository.save(otp);
-        return telegramService.generateSession(phone);
+        return telegramService.generateSession(phone, OtpPurpose.REGISTER);
     }
-
-    // ─── Bước 2 ───────────────────────────────────────────────────────────────
 
     @Override
     @Transactional
     public void verifyOtp(OtpVerifyRequest request) {
-        OtpVerification otp = otpRepository
-                .findTopByPhoneAndPurposeAndIsVerifiedFalseAndExpiresAtAfterOrderByCreatedAtDesc(
-                        request.getPhone(), OtpPurpose.REGISTER, LocalDateTime.now())
-                .orElseThrow(() -> new AppException(ErrorCode.OTP_NOT_FOUND));
-
-        if (!timingSafeEquals(otp.getOtpCode(), request.getOtpCode()))
-            throw new AppException(ErrorCode.OTP_INVALID);
-
-        otp.setIsVerified(true);
-        otpRepository.save(otp);
+        verifyOtpByPurpose(request.getPhone(), request.getOtpCode(), OtpPurpose.REGISTER);
     }
-
-    // ─── Bước 3 ───────────────────────────────────────────────────────────────
 
     @Override
     @Transactional
     public CustomerDto registerAfterVerify(PhoneRegisterRequest request) {
         String phone = request.getPhone();
 
-        // Security checkpoint: bắt buộc phải có OTP đã xác thực cho số điện thoại này
-        // (loại REGISTER)
         OtpVerification verified = otpRepository
                 .findTopByPhoneAndPurposeAndIsVerifiedTrueOrderByCreatedAtDesc(phone, OtpPurpose.REGISTER)
                 .orElseThrow(() -> new AppException(ErrorCode.OTP_NOT_VERIFIED));
 
-        // Kiểm tra lại phòng trường hợp race condition
         if (customerRepository.existsByPhone(phone))
             throw new AppException(ErrorCode.PHONE_ALREADY_EXISTS);
 
@@ -114,14 +88,10 @@ public class OtpServiceImpl implements OtpService {
                 .build();
 
         CustomerDto dto = customerMapper.toDto(customerRepository.save(customer));
-
-        // Dọn dẹp bản ghi OTP sau khi đăng ký thành công
         otpRepository.delete(verified);
 
         return dto;
     }
-
-    // ─── Quên mật khẩu (Khách hàng) ────────────────────────────────────────────
 
     @Override
     @Transactional
@@ -129,28 +99,63 @@ public class OtpServiceImpl implements OtpService {
         if (!customerRepository.existsByPhone(phone))
             throw new AppException(ErrorCode.PHONE_NOT_REGISTERED);
 
-        // Xóa OTP cũ của số điện thoại này trước khi tạo mới (chỉ loại
-        // CUSTOMER_FORGOT_PASSWORD)
         otpRepository.deleteAllByPhoneAndPurpose(phone, OtpPurpose.CUSTOMER_FORGOT_PASSWORD);
 
-        String code = generateOtpCode();
-        OtpVerification otp = OtpVerification.builder()
-                .phone(phone)
-                .otpCode(code)
-                .purpose(OtpPurpose.CUSTOMER_FORGOT_PASSWORD)
-                .expiresAt(LocalDateTime.now().plusMinutes(OTP_EXPIRY_MINUTES))
-                .build();
-
+        OtpVerification otp = buildOtp(phone, OtpPurpose.CUSTOMER_FORGOT_PASSWORD);
         otpRepository.save(otp);
-        return telegramService.generateSession(phone);
+        return telegramService.generateSession(phone, OtpPurpose.CUSTOMER_FORGOT_PASSWORD);
     }
 
     @Override
     @Transactional
     public void verifyForgotPasswordOtp(String phone, String otpCode) {
+        verifyOtpByPurpose(phone, otpCode, OtpPurpose.CUSTOMER_FORGOT_PASSWORD);
+    }
+
+    @Override
+    @Transactional
+    public void consumeVerifiedForgotPasswordOtp(String phone) {
+        consumeVerifiedOtp(phone, OtpPurpose.CUSTOMER_FORGOT_PASSWORD);
+    }
+
+    @Override
+    @Transactional
+    public String sendEmployeeForgotPasswordOtp(String phone) {
+        if (!employeeRepository.existsByPhone(phone))
+            throw new AppException(ErrorCode.PHONE_NOT_REGISTERED);
+
+        otpRepository.deleteAllByPhoneAndPurpose(phone, OtpPurpose.EMPLOYEE_FORGOT_PASSWORD);
+
+        OtpVerification otp = buildOtp(phone, OtpPurpose.EMPLOYEE_FORGOT_PASSWORD);
+        otpRepository.save(otp);
+        return telegramService.generateSession(phone, OtpPurpose.EMPLOYEE_FORGOT_PASSWORD);
+    }
+
+    @Override
+    @Transactional
+    public void verifyEmployeeForgotPasswordOtp(String phone, String otpCode) {
+        verifyOtpByPurpose(phone, otpCode, OtpPurpose.EMPLOYEE_FORGOT_PASSWORD);
+    }
+
+    @Override
+    @Transactional
+    public void consumeVerifiedEmployeeForgotPasswordOtp(String phone) {
+        consumeVerifiedOtp(phone, OtpPurpose.EMPLOYEE_FORGOT_PASSWORD);
+    }
+
+    private OtpVerification buildOtp(String phone, OtpPurpose purpose) {
+        return OtpVerification.builder()
+                .phone(phone)
+                .otpCode(generateOtpCode())
+                .purpose(purpose)
+                .expiresAt(LocalDateTime.now().plusMinutes(OTP_EXPIRY_MINUTES))
+                .build();
+    }
+
+    private void verifyOtpByPurpose(String phone, String otpCode, OtpPurpose purpose) {
         OtpVerification otp = otpRepository
                 .findTopByPhoneAndPurposeAndIsVerifiedFalseAndExpiresAtAfterOrderByCreatedAtDesc(
-                        phone, OtpPurpose.CUSTOMER_FORGOT_PASSWORD, LocalDateTime.now())
+                        phone, purpose, LocalDateTime.now())
                 .orElseThrow(() -> new AppException(ErrorCode.OTP_NOT_FOUND));
 
         if (!timingSafeEquals(otp.getOtpCode(), otpCode))
@@ -160,10 +165,16 @@ public class OtpServiceImpl implements OtpService {
         otpRepository.save(otp);
     }
 
-    // ─── Helpers ──────────────────────────────────────────────────────────────
+    private void consumeVerifiedOtp(String phone, OtpPurpose purpose) {
+        OtpVerification verified = otpRepository
+                .findTopByPhoneAndPurposeAndIsVerifiedTrueOrderByCreatedAtDesc(phone, purpose)
+                .orElseThrow(() -> new AppException(ErrorCode.OTP_NOT_VERIFIED));
+
+        otpRepository.delete(verified);
+    }
 
     private String generateOtpCode() {
-        int code = random.nextInt(900_000) + 100_000; // 100000–999999
+        int code = random.nextInt(900_000) + 100_000;
         return String.valueOf(code);
     }
 

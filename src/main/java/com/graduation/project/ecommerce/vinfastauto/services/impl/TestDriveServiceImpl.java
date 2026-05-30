@@ -9,6 +9,7 @@ import com.graduation.project.ecommerce.vinfastauto.entities.Customer;
 import com.graduation.project.ecommerce.vinfastauto.entities.Employee;
 import com.graduation.project.ecommerce.vinfastauto.entities.Product;
 import com.graduation.project.ecommerce.vinfastauto.entities.TestDrive;
+import com.graduation.project.ecommerce.vinfastauto.enums.KycStatus;
 import com.graduation.project.ecommerce.vinfastauto.enums.TestDriveStatus;
 import com.graduation.project.ecommerce.vinfastauto.exceptions.AppException;
 import com.graduation.project.ecommerce.vinfastauto.exceptions.ErrorCode;
@@ -58,6 +59,14 @@ public class TestDriveServiceImpl implements TestDriveService {
             throw new AppException(ErrorCode.TEST_DRIVE_DATE_INVALID);
         }
 
+        // Look up customer
+        Customer customer = customerRepository.findByCustomerCode(customerCode)
+                .orElseThrow(() -> new AppException(ErrorCode.CUSTOMER_NOT_FOUND));
+
+        if (customer.getKycStatus() != KycStatus.VERIFIED) {
+            throw new AppException(ErrorCode.KYC_NOT_VERIFIED);
+        }
+
         // Check for duplicate booking
         if (testDriveRepository.existsDuplicateBooking(
                 customerCode,
@@ -65,10 +74,6 @@ public class TestDriveServiceImpl implements TestDriveService {
                 request.getScheduledDate())) {
             throw new AppException(ErrorCode.TEST_DRIVE_DUPLICATE_BOOKING);
         }
-
-        // Look up customer
-        Customer customer = customerRepository.findByCustomerCode(customerCode)
-                .orElseThrow(() -> new AppException(ErrorCode.CUSTOMER_NOT_FOUND));
 
         // Look up product
         Product product = productRepository.findByProductCode(request.getProductCode())

@@ -1,6 +1,7 @@
 package com.graduation.project.ecommerce.vinfastauto.entities;
 
 import com.graduation.project.ecommerce.vinfastauto.enums.OrderStatus;
+import com.graduation.project.ecommerce.vinfastauto.enums.HandoverRescheduleStatus;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -60,6 +61,25 @@ public class Order {
     /** Lịch hẹn bàn giao xe */
     @Column(name = "handover_date")
     private LocalDateTime handoverDate;
+
+    @Column(name = "requested_handover_date")
+    private LocalDateTime requestedHandoverDate;
+
+    @Column(name = "handover_reschedule_reason", length = 500)
+    private String handoverRescheduleReason;
+
+    @Column(name = "handover_reschedule_note", length = 500)
+    private String handoverRescheduleNote;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "handover_reschedule_status")
+    private HandoverRescheduleStatus handoverRescheduleStatus;
+
+    @Column(name = "handover_reschedule_reviewed_at")
+    private LocalDateTime handoverRescheduleReviewedAt;
+
+    @Column(name = "handover_reschedule_reviewed_by", length = 50)
+    private String handoverRescheduleReviewedBy;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)

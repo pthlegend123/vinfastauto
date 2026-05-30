@@ -67,6 +67,7 @@ public class CustomerAuthController {
     @PostMapping("/forgot-password/reset")
     public ResponseEntity<ApiResponse<Void>> resetPassword(
             @RequestBody ForgotPasswordResetRequest request) {
+        otpService.consumeVerifiedForgotPasswordOtp(request.getPhone());
         customerService.resetPassword(request.getPhone(), request.getNewPassword());
         return ResponseEntity.ok(ApiResponse.success("Mật khẩu đã được đặt lại thành công.", null));
     }

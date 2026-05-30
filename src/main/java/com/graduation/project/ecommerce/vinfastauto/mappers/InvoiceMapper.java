@@ -11,6 +11,7 @@ public interface InvoiceMapper extends BaseMapper<Invoice, InvoiceDto> {
 
     @Override
     @Mapping(target = "orderCode", source = "order.orderCode")
+    @Mapping(target = "orderStatus", source = "order.status")
     @Mapping(target = "creatorEmployeeCode", source = "creatorEmployee.employeeCode")
     @Mapping(target = "creatorEmployeeName", source = "creatorEmployee.fullName")
     InvoiceDto toDto(Invoice entity);

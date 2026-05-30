@@ -40,6 +40,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -50,6 +51,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Slf4j
 public class ProductServiceImpl implements ProductService {
+
+    private static final int LOW_STOCK_THRESHOLD = 2;
 
     private final ProductRepository productRepository;
     private final ProductVariantRepository productVariantRepository;
@@ -97,11 +100,19 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public PagedResponse<ProductDto> getAllProductsInternal(int page, int size, String search) {
+    public PagedResponse<ProductDto> getAllProductsInternal(int page, int size, String search, String stockAlert) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("productCode").ascending());
-        Page<Product> productPage = (search != null && !search.isBlank())
-                ? productRepository.findByNameContainingIgnoreCase(search, pageable)
-                : productRepository.findAll(pageable);
+        String normalizedStockAlert = normalizeStockAlert(stockAlert);
+        Page<Product> productPage;
+        if (normalizedStockAlert == null) {
+            productPage = productRepository.searchInternalProducts(search, pageable);
+        } else if ("LOW".equals(normalizedStockAlert)) {
+            productPage = productRepository.searchInternalProductsLowStock(search, LOW_STOCK_THRESHOLD, pageable);
+        } else if ("OUT".equals(normalizedStockAlert)) {
+            productPage = productRepository.searchInternalProductsOutOfStock(search, pageable);
+        } else {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
 
         List<ProductDto> content = productPage.getContent().stream()
                 .map(productMapper::toDto)
@@ -115,6 +126,13 @@ public class ProductServiceImpl implements ProductService {
                 .totalPages(productPage.getTotalPages())
                 .last(productPage.isLast())
                 .build();
+    }
+
+    private String normalizeStockAlert(String stockAlert) {
+        if (!StringUtils.hasText(stockAlert)) {
+            return null;
+        }
+        return stockAlert.trim().toUpperCase();
     }
 
     @Override
@@ -161,7 +179,6 @@ public class ProductServiceImpl implements ProductService {
                         .batteryCapacity(vr.getBatteryCapacity())
                         .rangePerCharge(vr.getRangePerCharge())
                         .price(vr.getPrice())
-                        .batterySubscriptionPrice(vr.getBatterySubscriptionPrice())
                         .build();
                 productVariantRepository.save(variant);
             }
@@ -227,7 +244,6 @@ public class ProductServiceImpl implements ProductService {
                 .batteryCapacity(request.getBatteryCapacity())
                 .rangePerCharge(request.getRangePerCharge())
                 .price(request.getPrice())
-                .batterySubscriptionPrice(request.getBatterySubscriptionPrice())
                 .build();
 
         return productVariantMapper.toDto(productVariantRepository.save(variant));
@@ -247,8 +263,6 @@ public class ProductServiceImpl implements ProductService {
         if (request.getBatteryCapacity() != null) variant.setBatteryCapacity(request.getBatteryCapacity());
         if (request.getRangePerCharge() != null) variant.setRangePerCharge(request.getRangePerCharge());
         if (request.getPrice() != null) variant.setPrice(request.getPrice());
-        if (request.getBatterySubscriptionPrice() != null)
-            variant.setBatterySubscriptionPrice(request.getBatterySubscriptionPrice());
 
         return productVariantMapper.toDto(productVariantRepository.save(variant));
     }
@@ -361,6 +375,19 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new AppException(ErrorCode.SKU_NOT_FOUND));
 
         productSkuRepository.delete(sku);
+    }
+
+    @Override
+    @Transactional
+    public ProductSkuDto updateSkuStock(String sku, Integer stockQuantity) {
+        if (stockQuantity == null || stockQuantity < 0)
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+
+        ProductSku productSku = productSkuRepository.findBySku(sku)
+                .orElseThrow(() -> new AppException(ErrorCode.SKU_NOT_FOUND));
+
+        productSku.setStockQuantity(stockQuantity);
+        return productSkuMapper.toDto(productSkuRepository.save(productSku));
     }
 
     private String generateProductCode() {

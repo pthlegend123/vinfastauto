@@ -8,6 +8,7 @@ import com.graduation.project.ecommerce.vinfastauto.dtos.request.AddColorRequest
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.CreateProductRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.ProductVariantRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.UpdateProductRequest;
+import com.graduation.project.ecommerce.vinfastauto.dtos.request.UpdateStockRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.response.PagedResponse;
 import com.graduation.project.ecommerce.vinfastauto.payloads.ApiResponse;
 import com.graduation.project.ecommerce.vinfastauto.services.ProductService;
@@ -26,6 +27,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/internal/products")
 @RequiredArgsConstructor
@@ -38,8 +41,9 @@ public class InternalProductController {
     public ResponseEntity<ApiResponse<PagedResponse<ProductDto>>> getAllProducts(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) String search) {
-        PagedResponse<ProductDto> products = productService.getAllProductsInternal(page, size, search);
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String stockAlert) {
+        PagedResponse<ProductDto> products = productService.getAllProductsInternal(page, size, search, stockAlert);
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách sản phẩm thành công", products));
     }
 
@@ -124,7 +128,7 @@ public class InternalProductController {
 
     @GetMapping("/master-colors")
     @PreAuthorize("hasAnyRole('MANAGER', 'SALES')")
-    public ResponseEntity<ApiResponse<java.util.List<MasterColorDto>>> getAllMasterColors() {
+    public ResponseEntity<ApiResponse<List<MasterColorDto>>> getAllMasterColors() {
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách màu sắc thành công", productService.getAllMasterColors()));
     }
 
@@ -147,5 +151,14 @@ public class InternalProductController {
             @PathVariable String colorCode) {
         productService.removeColorFromVariant(productCode, variantCode, colorCode);
         return ResponseEntity.ok(ApiResponse.success("Xóa màu sắc thành công", null));
+    }
+
+    @PutMapping("/skus/{sku}/stock")
+    @PreAuthorize("hasRole('MANAGER')")
+    public ResponseEntity<ApiResponse<ProductSkuDto>> updateSkuStock(
+            @PathVariable String sku,
+            @RequestBody UpdateStockRequest request) {
+        ProductSkuDto dto = productService.updateSkuStock(sku, request.getStockQuantity());
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật tồn kho thành công", dto));
     }
 }

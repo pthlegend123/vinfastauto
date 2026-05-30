@@ -32,6 +32,7 @@ public interface EmployeeRepository extends JpaRepository<Employee, Integer> {
     List<Employee> findByRole(EmployeeRole role);
 
     List<Employee> findByStatus(Status status);
+    long countByStatus(Status status);
 
     Page<Employee> findAll(Pageable pageable);
 

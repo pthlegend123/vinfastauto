@@ -9,6 +9,7 @@ public enum VnpayResponse {
     ORDER_NOT_FOUND("01", "Order not found"),
     ORDER_ALREADY_CONFIRMED("02", "Order already confirmed"),
     INVALID_AMOUNT("04", "Invalid amount"),
+    ORDER_INVALID_STATUS("05", "Order invalid status"),
     INVALID_CHECKSUM("97", "Invalid Checksum"),
     UNKNOWN_ERROR("99", "Unknown Error");
 

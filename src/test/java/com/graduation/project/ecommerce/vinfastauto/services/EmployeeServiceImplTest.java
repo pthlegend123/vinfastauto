@@ -264,6 +264,54 @@ class EmployeeServiceImplTest {
         }
     }
 
+    @Nested
+    @DisplayName("resetForgotPassword")
+    class ResetForgotPassword {
+
+        @Test
+        @DisplayName("resetForgotPassword_activeEmployee_encodesAndSaves")
+        void resetForgotPassword_activeEmployee_encodesAndSaves() {
+            Employee emp = activeEmployee(EmployeeRole.SALES);
+            when(employeeRepository.findByPhone("0912345678")).thenReturn(Optional.of(emp));
+            when(passwordEncoder.encode("newSecret")).thenReturn("newHashed");
+            when(employeeRepository.save(any())).thenReturn(emp);
+
+            employeeService.resetForgotPassword("0912345678", "newSecret");
+
+            ArgumentCaptor<Employee> cap = ArgumentCaptor.forClass(Employee.class);
+            verify(employeeRepository).save(cap.capture());
+            assertThat(cap.getValue().getPasswordHash()).isEqualTo("newHashed");
+        }
+
+        @Test
+        @DisplayName("resetForgotPassword_unknownPhone_throwsPhoneNotRegistered")
+        void resetForgotPassword_unknownPhone_throwsPhoneNotRegistered() {
+            when(employeeRepository.findByPhone("0912345678")).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> employeeService.resetForgotPassword("0912345678", "newSecret"))
+                    .isInstanceOf(AppException.class)
+                    .extracting(e -> ((AppException) e).getErrorCode())
+                    .isEqualTo(ErrorCode.PHONE_NOT_REGISTERED);
+
+            verify(employeeRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("resetForgotPassword_inactiveEmployee_throwsUnauthenticated")
+        void resetForgotPassword_inactiveEmployee_throwsUnauthenticated() {
+            Employee emp = activeEmployee(EmployeeRole.SALES);
+            emp.setStatus(Status.INACTIVE);
+            when(employeeRepository.findByPhone("0912345678")).thenReturn(Optional.of(emp));
+
+            assertThatThrownBy(() -> employeeService.resetForgotPassword("0912345678", "newSecret"))
+                    .isInstanceOf(AppException.class)
+                    .extracting(e -> ((AppException) e).getErrorCode())
+                    .isEqualTo(ErrorCode.UNAUTHENTICATED);
+
+            verify(employeeRepository, never()).save(any());
+        }
+    }
+
     // ─── deactivateEmployee() ────────────────────────────────────────────────
 
     @Nested

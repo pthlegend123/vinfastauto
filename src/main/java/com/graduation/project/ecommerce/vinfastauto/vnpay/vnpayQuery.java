@@ -38,7 +38,7 @@ public class vnpayQuery extends HttpServlet {
         String vnp_Command = "querydr";
         String vnp_TmnCode = VnpayConfig.vnp_TmnCode;
         String vnp_TxnRef = req.getParameter("order_id");
-        String vnp_OrderInfo = "Kiem tra ket qua GD OrderId:" + vnp_TxnRef;
+        String vnp_OrderInfo = "Kiểm tra kết quả GD OrderId:" + vnp_TxnRef;
         //String vnp_TransactionNo = req.getParameter("transactionNo");
         String vnp_TransDate = req.getParameter("trans_date");
         

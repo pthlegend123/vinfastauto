@@ -12,6 +12,8 @@ import com.graduation.project.ecommerce.vinfastauto.dtos.stats.ProductOrderStatD
 import com.graduation.project.ecommerce.vinfastauto.dtos.stats.ProductStatsDto;
 import com.graduation.project.ecommerce.vinfastauto.dtos.stats.ProductTestDriveStatDto;
 import com.graduation.project.ecommerce.vinfastauto.dtos.stats.RevenueStatsDto;
+import com.graduation.project.ecommerce.vinfastauto.enums.KycStatus;
+import com.graduation.project.ecommerce.vinfastauto.enums.MaintenanceStatus;
 import com.graduation.project.ecommerce.vinfastauto.enums.OrderStatus;
 import com.graduation.project.ecommerce.vinfastauto.enums.Status;
 import com.graduation.project.ecommerce.vinfastauto.enums.TestDriveStatus;
@@ -19,8 +21,10 @@ import com.graduation.project.ecommerce.vinfastauto.mappers.OrderMapper;
 import com.graduation.project.ecommerce.vinfastauto.mappers.TestDriveMapper;
 import com.graduation.project.ecommerce.vinfastauto.repositories.CustomerRepository;
 import com.graduation.project.ecommerce.vinfastauto.repositories.EmployeeRepository;
+import com.graduation.project.ecommerce.vinfastauto.repositories.MaintenanceBookingRepository;
 import com.graduation.project.ecommerce.vinfastauto.repositories.OrderRepository;
 import com.graduation.project.ecommerce.vinfastauto.repositories.ProductRepository;
+import com.graduation.project.ecommerce.vinfastauto.repositories.ProductSkuRepository;
 import com.graduation.project.ecommerce.vinfastauto.repositories.TestDriveRepository;
 import com.graduation.project.ecommerce.vinfastauto.services.DashboardService;
 import lombok.RequiredArgsConstructor;
@@ -30,17 +34,32 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class DashboardServiceImpl implements DashboardService {
 
+    private static final int LOW_STOCK_THRESHOLD = 2;
+    private static final List<TestDriveStatus> UPCOMING_TEST_DRIVE_STATUSES = List.of(
+            TestDriveStatus.PENDING,
+            TestDriveStatus.CONFIRMED
+    );
+    private static final List<MaintenanceStatus> UPCOMING_MAINTENANCE_STATUSES = List.of(
+            MaintenanceStatus.PENDING,
+            MaintenanceStatus.CONFIRMED,
+            MaintenanceStatus.IN_PROGRESS
+    );
+
     private final CustomerRepository customerRepository;
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
     private final TestDriveRepository testDriveRepository;
     private final EmployeeRepository employeeRepository;
+    private final MaintenanceBookingRepository maintenanceBookingRepository;
+    private final ProductSkuRepository productSkuRepository;
     private final OrderMapper orderMapper;
     private final TestDriveMapper testDriveMapper;
 
@@ -51,8 +70,39 @@ public class DashboardServiceImpl implements DashboardService {
         long totalProducts = productRepository.count();
         long totalOrders = orderRepository.count();
         long totalTestDrives = testDriveRepository.count();
-        long pendingTestDrives = testDriveRepository.findByStatus(TestDriveStatus.PENDING).size();
-        long activeEmployees = employeeRepository.findByStatus(Status.ACTIVE).size();
+        long pendingTestDrives = testDriveRepository.countByStatus(TestDriveStatus.PENDING);
+        long activeEmployees = employeeRepository.countByStatus(Status.ACTIVE);
+        long pendingDepositOrders = orderRepository.countByStatus(OrderStatus.PENDING_DEPOSIT);
+        long pendingSalesConfirmationOrders = orderRepository.countByStatus(OrderStatus.DEPOSIT_PAID);
+        long refundPendingOrders = orderRepository.countByStatus(OrderStatus.REFUND_PENDING);
+        long pendingKycReviews = customerRepository.countByKycStatus(KycStatus.PENDING);
+        long lowStockSkuCount = productSkuRepository.countByStockQuantityGreaterThanAndStockQuantityLessThanEqual(
+                0,
+                LOW_STOCK_THRESHOLD
+        );
+        long outOfStockSkuCount = productSkuRepository.countByStockQuantity(0);
+
+        LocalDate today = LocalDate.now();
+        LocalDateTime startOfToday = today.atStartOfDay();
+        LocalDateTime endOfToday = startOfToday.plusDays(1).minusNanos(1);
+        LocalDateTime startOfTomorrow = startOfToday.plusDays(1);
+        LocalDateTime endOfTomorrow = startOfTomorrow.plusDays(1).minusNanos(1);
+
+        long todayTestDrives = testDriveRepository.countByStatusInAndScheduledDateBetween(
+                UPCOMING_TEST_DRIVE_STATUSES,
+                startOfToday,
+                endOfToday
+        );
+        long tomorrowTestDrives = testDriveRepository.countByStatusInAndScheduledDateBetween(
+                UPCOMING_TEST_DRIVE_STATUSES,
+                startOfTomorrow,
+                endOfTomorrow
+        );
+        long upcomingMaintenanceBookings = maintenanceBookingRepository.countByStatusInAndScheduledDateBetween(
+                UPCOMING_MAINTENANCE_STATUSES,
+                startOfToday,
+                endOfTomorrow
+        );
 
         List<OrderDto> recentOrders = orderRepository
                 .findAll(PageRequest.of(0, 5, Sort.by(Sort.Direction.DESC, "createdAt")))
@@ -73,6 +123,15 @@ public class DashboardServiceImpl implements DashboardService {
                 .totalTestDrives(totalTestDrives)
                 .pendingTestDrives(pendingTestDrives)
                 .activeEmployees(activeEmployees)
+                .pendingDepositOrders(pendingDepositOrders)
+                .pendingSalesConfirmationOrders(pendingSalesConfirmationOrders)
+                .refundPendingOrders(refundPendingOrders)
+                .pendingKycReviews(pendingKycReviews)
+                .todayTestDrives(todayTestDrives)
+                .tomorrowTestDrives(tomorrowTestDrives)
+                .upcomingMaintenanceBookings(upcomingMaintenanceBookings)
+                .lowStockSkuCount(lowStockSkuCount)
+                .outOfStockSkuCount(outOfStockSkuCount)
                 .recentOrders(recentOrders)
                 .recentTestDrives(recentTestDrives)
                 .build();

@@ -28,6 +28,13 @@ public interface TestDriveRepository extends JpaRepository<TestDrive, Integer> {
 
     List<TestDrive> findByStatus(TestDriveStatus status);
 
+    long countByStatus(TestDriveStatus status);
+
+    long countByStatusInAndScheduledDateBetween(
+            List<TestDriveStatus> statuses,
+            LocalDateTime from,
+            LocalDateTime to);
+
     Page<TestDrive> findByStatus(TestDriveStatus status, Pageable pageable);
 
     Page<TestDrive> findAll(Pageable pageable);

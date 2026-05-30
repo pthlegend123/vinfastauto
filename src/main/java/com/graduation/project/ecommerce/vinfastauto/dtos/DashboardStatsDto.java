@@ -19,6 +19,15 @@ public class DashboardStatsDto {
     private long totalTestDrives;
     private long pendingTestDrives;
     private long activeEmployees;
+    private long pendingDepositOrders;
+    private long pendingSalesConfirmationOrders;
+    private long refundPendingOrders;
+    private long pendingKycReviews;
+    private long todayTestDrives;
+    private long tomorrowTestDrives;
+    private long upcomingMaintenanceBookings;
+    private long lowStockSkuCount;
+    private long outOfStockSkuCount;
 
     private List<OrderDto> recentOrders;
     private List<TestDriveDto> recentTestDrives;

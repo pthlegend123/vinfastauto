@@ -3,6 +3,7 @@ package com.graduation.project.ecommerce.vinfastauto.controllers;
 import com.graduation.project.ecommerce.vinfastauto.configs.VnpayConfig;
 import com.graduation.project.ecommerce.vinfastauto.dtos.InvoiceDto;
 import com.graduation.project.ecommerce.vinfastauto.dtos.OrderDto;
+import com.graduation.project.ecommerce.vinfastauto.dtos.request.HandoverRescheduleRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.OrderCancelRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.request.OrderCreateRequest;
 import com.graduation.project.ecommerce.vinfastauto.dtos.response.PagedResponse;
@@ -10,6 +11,7 @@ import com.graduation.project.ecommerce.vinfastauto.payloads.ApiResponse;
 import com.graduation.project.ecommerce.vinfastauto.services.InvoiceService;
 import com.graduation.project.ecommerce.vinfastauto.services.OrderService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -59,6 +61,16 @@ public class OrderController {
         return ResponseEntity.ok(ApiResponse.success("Tạo mới đơn hàng thành công, vui lòng thanh toán",paymentUrl));
     }
 
+    @PostMapping("/{orderCode}/deposit-payment")
+    public ResponseEntity<ApiResponse<String>> createDepositPaymentUrl(
+            @PathVariable String orderCode,
+            HttpServletRequest req) throws UnsupportedEncodingException {
+        String customerCode = getCode();
+        String clientIp = VnpayConfig.getIpAddress(req);
+        String paymentUrl = orderService.createDepositPaymentUrl(customerCode, orderCode, clientIp);
+        return ResponseEntity.ok(ApiResponse.success("Tạo link thanh toán đặt cọc thành công", paymentUrl));
+    }
+
     @PostMapping("/{orderCode}/cancel")
     public ResponseEntity<ApiResponse<OrderDto>> cancelOrder(
             @PathVariable String orderCode,
@@ -66,6 +78,15 @@ public class OrderController {
         String customerCode = getCode();
         OrderDto dto = orderService.cancelMyOrder(customerCode, orderCode, request);
         return ResponseEntity.ok(ApiResponse.success("Hủy đơn hàng thành công", dto));
+    }
+
+    @PostMapping("/{orderCode}/handover-reschedule")
+    public ResponseEntity<ApiResponse<OrderDto>> requestHandoverReschedule(
+            @PathVariable String orderCode,
+            @Valid @RequestBody HandoverRescheduleRequest request) {
+        String customerCode = getCode();
+        OrderDto dto = orderService.requestHandoverReschedule(customerCode, orderCode, request);
+        return ResponseEntity.ok(ApiResponse.success("Gửi yêu cầu dời lịch nhận xe thành công", dto));
     }
 
     @GetMapping("/{orderCode}/invoices")

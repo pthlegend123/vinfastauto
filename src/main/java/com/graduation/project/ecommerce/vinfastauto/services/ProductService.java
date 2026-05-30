@@ -17,7 +17,7 @@ public interface ProductService {
 
     PagedResponse<ProductDto> getAllProducts(int page, int size, String sortBy, String sortDir);
 
-    PagedResponse<ProductDto> getAllProductsInternal(int page, int size, String search);
+    PagedResponse<ProductDto> getAllProductsInternal(int page, int size, String search, String stockAlert);
 
     ProductDto getProductByCode(String productCode);
 
@@ -42,4 +42,6 @@ public interface ProductService {
     ProductSkuDto addColorToVariant(String productCode, String variantCode, AddColorRequest request);
 
     void removeColorFromVariant(String productCode, String variantCode, String colorCode);
+
+    ProductSkuDto updateSkuStock(String sku, Integer stockQuantity);
 }
