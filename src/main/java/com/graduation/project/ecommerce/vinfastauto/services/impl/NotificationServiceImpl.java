@@ -9,6 +9,7 @@ import com.graduation.project.ecommerce.vinfastauto.exceptions.ErrorCode;
 import com.graduation.project.ecommerce.vinfastauto.repositories.CustomerRepository;
 import com.graduation.project.ecommerce.vinfastauto.repositories.NotificationRepository;
 import com.graduation.project.ecommerce.vinfastauto.services.NotificationService;
+import com.graduation.project.ecommerce.vinfastauto.services.TelegramService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -24,6 +25,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final CustomerRepository customerRepository;
+    private final TelegramService telegramService;
 
     @Override
     @Transactional(readOnly = true)
@@ -82,6 +84,7 @@ public class NotificationServiceImpl implements NotificationService {
                 .build();
 
         notificationRepository.save(notification);
+        telegramService.sendCustomerNotification(customer, title, message);
         log.info("Created {} notification for customer {}: {}", type, customerCode, title);
     }
 

@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,6 +39,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Slf4j
 public class TestDriveServiceImpl implements TestDriveService {
+
+    private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final TestDriveRepository testDriveRepository;
     private final CustomerRepository customerRepository;
@@ -102,6 +105,11 @@ public class TestDriveServiceImpl implements TestDriveService {
         TestDrive savedTestDrive = testDriveRepository.save(testDrive);
         log.info("Booked test drive: {} for customer: {} on product: {}",
                 testDriveCode, customerCode, request.getProductCode());
+        notificationService.createNotification(customerCode, NotificationType.TEST_DRIVE,
+                "Đã ghi nhận lịch lái thử",
+                "Lịch lái thử " + testDriveCode + " của bạn đang chờ xác nhận. Thời gian: "
+                        + formatDateTime(savedTestDrive.getScheduledDate()) + optionalLocation(savedTestDrive.getLocation()),
+                testDriveCode);
 
         return testDriveMapper.toDto(savedTestDrive);
     }
@@ -150,6 +158,14 @@ public class TestDriveServiceImpl implements TestDriveService {
 
         TestDrive updatedTestDrive = testDriveRepository.save(testDrive);
         log.info("Rescheduled test drive: {} to date: {}", testDriveCode, request.getNewScheduledDate());
+        notificationService.createNotification(
+                updatedTestDrive.getCustomer().getCustomerCode(),
+                NotificationType.TEST_DRIVE,
+                "Lịch lái thử đã được dời",
+                "Lịch lái thử " + testDriveCode + " đã được dời sang "
+                        + formatDateTime(updatedTestDrive.getScheduledDate()) + optionalLocation(updatedTestDrive.getLocation()),
+                testDriveCode
+        );
 
         return testDriveMapper.toDto(updatedTestDrive);
     }
@@ -232,7 +248,8 @@ public class TestDriveServiceImpl implements TestDriveService {
         String customerCode = updatedTestDrive.getCustomer().getCustomerCode();
         notificationService.createNotification(customerCode, NotificationType.TEST_DRIVE,
                 "Lịch lái thử đã được xác nhận",
-                "Lịch lái thử " + testDriveCode + " của bạn đã được xác nhận.",
+                "Lịch lái thử " + testDriveCode + " của bạn đã được xác nhận. Thời gian: "
+                        + formatDateTime(updatedTestDrive.getScheduledDate()) + optionalLocation(updatedTestDrive.getLocation()),
                 testDriveCode);
 
         return testDriveMapper.toDto(updatedTestDrive);
@@ -315,5 +332,16 @@ public class TestDriveServiceImpl implements TestDriveService {
             code = "TDR-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
         } while (testDriveRepository.existsByTestDriveCode(code));
         return code;
+    }
+
+    private String formatDateTime(LocalDateTime value) {
+        return value.format(DATE_TIME_FORMATTER);
+    }
+
+    private String optionalLocation(String location) {
+        if (location == null || location.isBlank()) {
+            return ".";
+        }
+        return ". Địa điểm: " + location.trim() + ".";
     }
 }

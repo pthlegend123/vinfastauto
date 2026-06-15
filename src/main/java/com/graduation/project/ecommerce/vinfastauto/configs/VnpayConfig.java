@@ -1,7 +1,4 @@
-
 package com.graduation.project.ecommerce.vinfastauto.configs;
-
-import io.github.cdimascio.dotenv.Dotenv;
 
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
@@ -23,13 +20,11 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public class VnpayConfig {
 
-    private static final Dotenv dotenv = Dotenv.load();
-
     public static String vnp_PayUrl = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
-    public static String vnp_ReturnUrl = dotenv.get("VNP_RETURN_URL");
-    public static String vnp_InternalReturnUrl = dotenv.get("VNP_INTERNAL_RETURN_URL");
-    public static String vnp_TmnCode = dotenv.get("VNP_TMN_CODE");
-    public static String secretKey = dotenv.get("VNP_HASH_SECRET");
+    public static String vnp_ReturnUrl = EnvConfig.getRequired("VNP_RETURN_URL");
+    public static String vnp_InternalReturnUrl = EnvConfig.getRequired("VNP_INTERNAL_RETURN_URL");
+    public static String vnp_TmnCode = EnvConfig.getRequired("VNP_TMN_CODE");
+    public static String secretKey = EnvConfig.getRequired("VNP_HASH_SECRET");
     public static String vnp_ApiUrl = "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction";
 
     public static String md5(String message) {

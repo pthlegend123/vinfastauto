@@ -4,6 +4,7 @@ import com.graduation.project.ecommerce.vinfastauto.entities.TestDrive;
 import com.graduation.project.ecommerce.vinfastauto.enums.TestDriveStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -40,6 +41,12 @@ public interface TestDriveRepository extends JpaRepository<TestDrive, Integer> {
     Page<TestDrive> findAll(Pageable pageable);
 
     List<TestDrive> findByScheduledDateBetween(LocalDateTime from, LocalDateTime to);
+
+    @EntityGraph(attributePaths = {"customer", "product"})
+    List<TestDrive> findByStatusInAndScheduledDateBetween(
+            List<TestDriveStatus> statuses,
+            LocalDateTime from,
+            LocalDateTime to);
 
     @Query("SELECT td FROM TestDrive td WHERE " +
             "(td.assignedEmployee.employeeCode = :employeeCode OR td.assignedEmployee IS NULL)")

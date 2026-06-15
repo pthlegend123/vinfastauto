@@ -60,6 +60,9 @@ public class Customer {
     @Column(name = "phone", unique = true, nullable = false, length = 20)
     private String phone;
 
+    @Column(name = "telegram_chat_id", length = 50)
+    private String telegramChatId;
+
     @Column(name = "is_phone_verified", nullable = false)
     @Builder.Default
     private Boolean isPhoneVerified = false;

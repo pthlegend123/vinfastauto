@@ -14,6 +14,7 @@ public interface CustomerMapper extends BaseMapper<Customer, CustomerDto> {
     @Mapping(target = "testDrives", ignore = true)
     @Mapping(target = "orders", ignore = true)
     @Mapping(target = "notifications", ignore = true)
+    @Mapping(target = "telegramChatId", ignore = true)
     Customer toEntity(CustomerDto dto);
 
     @Override
@@ -21,5 +22,6 @@ public interface CustomerMapper extends BaseMapper<Customer, CustomerDto> {
     @Mapping(target = "testDrives", ignore = true)
     @Mapping(target = "orders", ignore = true)
     @Mapping(target = "notifications", ignore = true)
+    @Mapping(target = "telegramChatId", ignore = true)
     void updateEntityFromDto(CustomerDto dto, @MappingTarget Customer entity);
 }

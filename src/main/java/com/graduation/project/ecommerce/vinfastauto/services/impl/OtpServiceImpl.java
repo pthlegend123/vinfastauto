@@ -86,6 +86,7 @@ public class OtpServiceImpl implements OtpService {
                 .isPhoneVerified(true)
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .build();
+        telegramService.getCachedChatIdForPhone(phone).ifPresent(customer::setTelegramChatId);
 
         CustomerDto dto = customerMapper.toDto(customerRepository.save(customer));
         otpRepository.delete(verified);

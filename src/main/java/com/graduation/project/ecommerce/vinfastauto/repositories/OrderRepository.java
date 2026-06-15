@@ -65,6 +65,28 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
 
     @EntityGraph(attributePaths = {
         "customer",
+        "productSku",
+        "productSku.variant",
+        "productSku.variant.product"
+    })
+    List<Order> findByStatusAndHandoverDateBetween(
+        OrderStatus status,
+        LocalDateTime from,
+        LocalDateTime to);
+
+    @EntityGraph(attributePaths = {
+        "customer",
+        "productSku",
+        "productSku.variant",
+        "productSku.variant.product"
+    })
+    List<Order> findByStatusInAndTestDriveDateBetween(
+        List<OrderStatus> statuses,
+        LocalDateTime from,
+        LocalDateTime to);
+
+    @EntityGraph(attributePaths = {
+        "customer",
         "assignedEmployee",
         "productSku",
         "productSku.variant",

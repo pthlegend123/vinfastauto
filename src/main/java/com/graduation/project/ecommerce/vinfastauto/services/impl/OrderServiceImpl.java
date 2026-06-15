@@ -45,6 +45,7 @@ import java.io.UnsupportedEncodingException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 
@@ -52,6 +53,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Slf4j
 public class OrderServiceImpl implements OrderService {
+
+    private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final OrderRepository orderRepository;
     private final CustomerRepository customerRepository;
@@ -111,6 +114,16 @@ public class OrderServiceImpl implements OrderService {
                 "Đơn hàng " + saved.getOrderCode() + " của bạn đã được tạo thành công. Vui lòng thanh toán đặt cọc.",
                 saved.getOrderCode()
         );
+        if (saved.getTestDriveDate() != null) {
+            notificationService.createNotification(
+                    customerCode,
+                    NotificationType.TEST_DRIVE,
+                    "Đã ghi nhận lịch lái thử",
+                    "Đơn hàng " + saved.getOrderCode() + " có lịch lái thử vào "
+                            + formatDateTime(saved.getTestDriveDate()) + ".",
+                    saved.getOrderCode()
+            );
+        }
         return vnpayService.createOrderUrl(saved.getDepositAmount().longValueExact(), saved.getOrderCode(), clientIp);
     }
 
@@ -312,6 +325,16 @@ public class OrderServiceImpl implements OrderService {
                 "Đơn hàng " + saved.getOrderCode() + " đã được tạo tại showroom.",
                 saved.getOrderCode()
         );
+        if (saved.getHandoverDate() != null) {
+            notificationService.createNotification(
+                    customer.getCustomerCode(),
+                    NotificationType.ORDER,
+                    "Lịch nhận xe đã được xác nhận",
+                    "Đơn hàng " + saved.getOrderCode() + " có lịch nhận xe vào "
+                            + formatDateTime(saved.getHandoverDate()) + ".",
+                    saved.getOrderCode()
+            );
+        }
         return orderMapper.toDto(saved);
     }
 
@@ -352,6 +375,16 @@ public class OrderServiceImpl implements OrderService {
                 "Đơn hàng " + orderCode + " " + statusMessage,
                 orderCode
         );
+        if (newStatus == OrderStatus.SALES_CONFIRMED && saved.getHandoverDate() != null) {
+            notificationService.createNotification(
+                    customerCode,
+                    NotificationType.ORDER,
+                    "Lịch nhận xe đã được xác nhận",
+                    "Đơn hàng " + orderCode + " có lịch nhận xe vào "
+                            + formatDateTime(saved.getHandoverDate()) + ".",
+                    orderCode
+            );
+        }
 
         Order refreshed = findOrderByCode(orderCode);
         return orderMapper.toDto(refreshed);
@@ -404,6 +437,16 @@ public class OrderServiceImpl implements OrderService {
                         : "Đơn hàng " + orderCode + " giữ nguyên lịch nhận xe hiện tại.",
                 orderCode
         );
+        if (approved && saved.getHandoverDate() != null) {
+            notificationService.createNotification(
+                    saved.getCustomer().getCustomerCode(),
+                    NotificationType.ORDER,
+                    "Lịch nhận xe mới đã được xác nhận",
+                    "Đơn hàng " + orderCode + " có lịch nhận xe mới vào "
+                            + formatDateTime(saved.getHandoverDate()) + ".",
+                    orderCode
+            );
+        }
         return orderMapper.toDto(findOrderByCode(orderCode));
     }
 
@@ -685,5 +728,9 @@ public class OrderServiceImpl implements OrderService {
     private String generateRetryTxnRef(String orderCode) {
         String retryToken = UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase();
         return orderCode + "-R" + retryToken;
+    }
+
+    private String formatDateTime(LocalDateTime value) {
+        return value.format(DATE_TIME_FORMATTER);
     }
 }
