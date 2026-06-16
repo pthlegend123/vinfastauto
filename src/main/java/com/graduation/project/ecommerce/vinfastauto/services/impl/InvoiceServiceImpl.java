@@ -27,6 +27,7 @@ import com.graduation.project.ecommerce.vinfastauto.repositories.InvoiceReposito
 import com.graduation.project.ecommerce.vinfastauto.repositories.OrderRepository;
 import com.graduation.project.ecommerce.vinfastauto.repositories.OrderStatusHistoryRepository;
 import com.graduation.project.ecommerce.vinfastauto.services.InventoryService;
+import com.graduation.project.ecommerce.vinfastauto.services.InvoicePdfService;
 import com.graduation.project.ecommerce.vinfastauto.services.InvoiceService;
 import com.graduation.project.ecommerce.vinfastauto.services.NotificationService;
 import com.graduation.project.ecommerce.vinfastauto.services.VnpayService;
@@ -69,6 +70,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     private final VnpayService vnpayService;
     private final NotificationService notificationService;
     private final InventoryService inventoryService;
+    private final InvoicePdfService invoicePdfService;
 
     @Override
     @Transactional(readOnly = true)
@@ -273,6 +275,27 @@ public class InvoiceServiceImpl implements InvoiceService {
                 order.getOrderCode());
 
         return invoiceMapper.toDto(invoiceRepository.save(refundInvoice));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] exportInvoicePdf(String invoiceCode) {
+        Invoice invoice = findDetailedInvoice(invoiceCode);
+        return invoicePdfService.generate(invoice);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] exportCustomerInvoicePdf(String customerCode, String orderCode, String invoiceCode) {
+        Invoice invoice = findDetailedInvoice(invoiceCode);
+        Order order = invoice.getOrder();
+        if (order == null
+                || order.getCustomer() == null
+                || !order.getOrderCode().equals(orderCode)
+                || !order.getCustomer().getCustomerCode().equals(customerCode)) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+        return invoicePdfService.generate(invoice);
     }
 
     @Override
@@ -538,6 +561,11 @@ public class InvoiceServiceImpl implements InvoiceService {
     private Order findOrder(String orderCode) {
         return orderRepository.findByOrderCode(orderCode)
                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
+    }
+
+    private Invoice findDetailedInvoice(String invoiceCode) {
+        return invoiceRepository.findDetailedByInvoiceCode(invoiceCode)
+                .orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND));
     }
 
     private Employee findEmployee(String employeeCode) {

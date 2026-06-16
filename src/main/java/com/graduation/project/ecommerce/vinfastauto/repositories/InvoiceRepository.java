@@ -20,6 +20,19 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
 
     Optional<Invoice> findByInvoiceCode(String invoiceCode);
 
+    @Query("""
+            SELECT i FROM Invoice i
+            JOIN FETCH i.order o
+            JOIN FETCH o.customer c
+            JOIN FETCH o.productSku sku
+            LEFT JOIN FETCH sku.variant v
+            LEFT JOIN FETCH v.product p
+            LEFT JOIN FETCH sku.color color
+            LEFT JOIN FETCH i.creatorEmployee e
+            WHERE i.invoiceCode = :invoiceCode
+            """)
+    Optional<Invoice> findDetailedByInvoiceCode(@Param("invoiceCode") String invoiceCode);
+
     boolean existsByInvoiceCode(String invoiceCode);
 
     List<Invoice> findByOrder_OrderCode(String orderCode);

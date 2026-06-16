@@ -56,6 +56,7 @@ public enum ErrorCode {
     // Invoice
     INVOICE_NOT_FOUND(10001, "Không tìm thấy hóa đơn", HttpStatus.NOT_FOUND),
     VNPAY_REFUND_FAILED(10002, "Hoàn tiền VNPay thất bại", HttpStatus.BAD_GATEWAY),
+    INVOICE_PDF_EXPORT_FAILED(10003, "Không thể xuất file PDF hóa đơn", HttpStatus.INTERNAL_SERVER_ERROR),
 
     // KYC
     KYC_ALREADY_VERIFIED(11001, "Khách hàng đã được xác minh KYC", HttpStatus.BAD_REQUEST),

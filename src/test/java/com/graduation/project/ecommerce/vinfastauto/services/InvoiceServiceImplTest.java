@@ -44,6 +44,7 @@ class InvoiceServiceImplTest {
     @Mock private VnpayService vnpayService;
     @Mock private NotificationService notificationService;
     @Mock private InventoryService inventoryService;
+    @Mock private InvoicePdfService invoicePdfService;
 
     @InjectMocks private InvoiceServiceImpl invoiceService;
 

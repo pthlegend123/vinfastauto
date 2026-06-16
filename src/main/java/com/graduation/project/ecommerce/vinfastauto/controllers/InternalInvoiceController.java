@@ -16,7 +16,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -29,6 +32,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @RestController
@@ -78,6 +82,13 @@ public class InternalInvoiceController {
         return ResponseEntity.ok(ApiResponse.success("Lấy chi tiết hóa đơn thành công", dto));
     }
 
+    @GetMapping("/{invoiceCode}/pdf")
+    @PreAuthorize("hasAnyRole('SALES', 'MANAGER')")
+    public ResponseEntity<byte[]> downloadInvoicePdf(@PathVariable String invoiceCode) {
+        byte[] pdf = invoiceService.exportInvoicePdf(invoiceCode);
+        return invoicePdfResponse(invoiceCode, pdf);
+    }
+
     @GetMapping("/payment-summary/{orderCode}")
     @PreAuthorize("hasAnyRole('SALES', 'MANAGER')")
     public ResponseEntity<ApiResponse<OrderPaymentSummaryDto>> getOrderPaymentSummary(@PathVariable String orderCode) {
@@ -120,5 +131,16 @@ public class InternalInvoiceController {
 
     private String getCode() {
         return SecurityContextHolder.getContext().getAuthentication().getName();
+    }
+
+    private ResponseEntity<byte[]> invoicePdfResponse(String invoiceCode, byte[] pdf) {
+        String fileName = "hoa-don-" + invoiceCode + ".pdf";
+        ContentDisposition disposition = ContentDisposition.attachment()
+                .filename(fileName, StandardCharsets.UTF_8)
+                .build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .body(pdf);
     }
 }

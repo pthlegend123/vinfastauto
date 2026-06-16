@@ -34,5 +34,7 @@ public interface InvoiceService {
     InvoiceDto generateInvoice(String employeeCode, GenerateInvoiceRequest request);
     InvoicePaymentResponse generateInvoicePayment(String employeeCode, GenerateInvoiceRequest request, String clientIp);
     InvoiceDto refundVnpayDeposit(String invoiceCode, String employeeCode, String clientIp, VnpayRefundRequest request);
+    byte[] exportInvoicePdf(String invoiceCode);
+    byte[] exportCustomerInvoicePdf(String customerCode, String orderCode, String invoiceCode);
     VnpayResponse generateVnpayInvoice(VnpayInvoiceRequest request);
 }
