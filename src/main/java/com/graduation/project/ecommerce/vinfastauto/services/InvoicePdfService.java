@@ -21,12 +21,14 @@ import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -46,9 +48,20 @@ import java.util.regex.Pattern;
 public class InvoicePdfService {
 
     private static final float MARGIN = 48f;
-    private static final float LINE_HEIGHT = 16f;
+    private static final float LINE_HEIGHT = 15f;
+    private static final float GOVERNMENT_FONT_SIZE = 12f;
+    private static final float MOTTO_FONT_SIZE = 11f;
+    private static final float TITLE_FONT_SIZE = 18f;
+    private static final float SUBTITLE_FONT_SIZE = 9f;
+    private static final float SECTION_FONT_SIZE = 11f;
+    private static final float BODY_FONT_SIZE = 9.5f;
+    private static final float NOTE_FONT_SIZE = 8.5f;
+    private static final float SIGNATURE_FONT_SIZE = 9.5f;
+    private static final float SIGNATURE_NOTE_FONT_SIZE = 8.5f;
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final Pattern DIACRITICS = Pattern.compile("\\p{InCombiningDiacriticalMarks}+");
+    private static final String BUNDLED_REGULAR_FONT = "fonts/NotoSans-Regular.ttf";
+    private static final String BUNDLED_BOLD_FONT = "fonts/NotoSans-Bold.ttf";
     private static final String REGULAR_FONT_PATH_ENV = "INVOICE_PDF_REGULAR_FONT_PATH";
     private static final String BOLD_FONT_PATH_ENV = "INVOICE_PDF_BOLD_FONT_PATH";
 
@@ -102,16 +115,16 @@ public class InvoicePdfService {
         float pageWidth = page.getMediaBox().getWidth();
         float y = page.getMediaBox().getHeight() - 48f;
 
-        writeCentered(content, fonts, fonts.bold(), "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", 13, y, pageWidth);
+        writeCentered(content, fonts, fonts.bold(), "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", GOVERNMENT_FONT_SIZE, y, pageWidth);
         y -= 18f;
-        writeCentered(content, fonts, fonts.bold(), "Độc lập - Tự do - Hạnh phúc", 12, y, pageWidth);
+        writeCentered(content, fonts, fonts.bold(), "Độc lập - Tự do - Hạnh phúc", MOTTO_FONT_SIZE, y, pageWidth);
         y -= 8f;
         drawLine(content, MARGIN + 175f, y, pageWidth - MARGIN - 175f, y, Color.DARK_GRAY);
 
         y -= 38f;
-        writeCentered(content, fonts, fonts.bold(), "HÓA ĐƠN THANH TOÁN", 20, y, pageWidth);
+        writeCentered(content, fonts, fonts.bold(), "HÓA ĐƠN THANH TOÁN", TITLE_FONT_SIZE, y, pageWidth);
         y -= 18f;
-        writeCentered(content, fonts, fonts.regular(), "VINFAST AUTO E-COMMERCE", 10, y, pageWidth);
+        writeCentered(content, fonts, fonts.regular(), "VINFAST AUTO E-COMMERCE", SUBTITLE_FONT_SIZE, y, pageWidth);
 
         y -= 34f;
         y = drawSectionHeader(content, fonts, "Thông tin hóa đơn", y);
@@ -140,19 +153,19 @@ public class InvoicePdfService {
         y = drawWrappedField(content, fonts, "Nội dung chuyển khoản", invoice.getTransferContent(), y, pageWidth);
 
         y -= 28f;
-        writeText(content, fonts, fonts.regular(), "Hóa đơn được xuất tự động từ hệ thống VinFast Auto.", MARGIN, y, 9);
+        writeText(content, fonts, fonts.regular(), "Hóa đơn được xuất tự động từ hệ thống VinFast Auto.", MARGIN, y, NOTE_FONT_SIZE);
         y -= 14f;
-        writeText(content, fonts, fonts.regular(), "Vui lòng liên hệ bộ phận hỗ trợ nếu thông tin hóa đơn cần được điều chỉnh.", MARGIN, y, 9);
+        writeText(content, fonts, fonts.regular(), "Vui lòng liên hệ bộ phận hỗ trợ nếu thông tin hóa đơn cần được điều chỉnh.", MARGIN, y, NOTE_FONT_SIZE);
 
         float signatureY = 108f;
-        writeCentered(content, fonts, fonts.bold(), "Người mua hàng", 10, signatureY, 180f, MARGIN);
-        writeCentered(content, fonts, fonts.bold(), "Đại diện VinFast Auto", 10, signatureY, 180f, pageWidth - MARGIN - 180f);
-        writeCentered(content, fonts, fonts.regular(), "(Ký, ghi rõ họ tên)", 9, signatureY - 16f, 180f, MARGIN);
-        writeCentered(content, fonts, fonts.regular(), "(Ký, ghi rõ họ tên)", 9, signatureY - 16f, 180f, pageWidth - MARGIN - 180f);
+        writeCentered(content, fonts, fonts.bold(), "Người mua hàng", SIGNATURE_FONT_SIZE, signatureY, 180f, MARGIN);
+        writeCentered(content, fonts, fonts.bold(), "Đại diện VinFast Auto", SIGNATURE_FONT_SIZE, signatureY, 180f, pageWidth - MARGIN - 180f);
+        writeCentered(content, fonts, fonts.regular(), "(Ký, ghi rõ họ tên)", SIGNATURE_NOTE_FONT_SIZE, signatureY - 16f, 180f, MARGIN);
+        writeCentered(content, fonts, fonts.regular(), "(Ký, ghi rõ họ tên)", SIGNATURE_NOTE_FONT_SIZE, signatureY - 16f, 180f, pageWidth - MARGIN - 180f);
     }
 
     private float drawSectionHeader(PDPageContentStream content, PdfFonts fonts, String title, float y) throws IOException {
-        writeText(content, fonts, fonts.bold(), title, MARGIN, y, 12);
+        writeText(content, fonts, fonts.bold(), title, MARGIN, y, SECTION_FONT_SIZE);
         drawLine(content, MARGIN, y - 5f, PDRectangle.A4.getWidth() - MARGIN, y - 5f, new Color(220, 224, 230));
         return y - 22f;
     }
@@ -177,11 +190,11 @@ public class InvoicePdfService {
             String value,
             float y,
             float pageWidth) throws IOException {
-        writeText(content, fonts, fonts.bold(), label + ":", MARGIN, y, 10);
-        List<String> lines = wrapText(fonts.regular(), safe(valueOrDash(value), fonts.unicode()), 10, pageWidth - MARGIN - 120f);
+        writeText(content, fonts, fonts.bold(), label + ":", MARGIN, y, BODY_FONT_SIZE);
+        List<String> lines = wrapText(fonts.regular(), safe(valueOrDash(value), fonts.unicode()), BODY_FONT_SIZE, pageWidth - MARGIN - 120f);
         float currentY = y;
         for (String line : lines) {
-            writeText(content, fonts, fonts.regular(), line, MARGIN + 120f, currentY, 10);
+            writeText(content, fonts, fonts.regular(), line, MARGIN + 120f, currentY, BODY_FONT_SIZE);
             currentY -= LINE_HEIGHT;
         }
         return currentY;
@@ -198,18 +211,18 @@ public class InvoicePdfService {
         content.fill();
         content.setNonStrokingColor(Color.BLACK);
 
-        writeText(content, fonts, fonts.bold(), "Nội dung", columns[0] + 8f, y - 10f, 10);
-        writeText(content, fonts, fonts.bold(), "Số lượng", columns[1] + 8f, y - 10f, 10);
-        writeText(content, fonts, fonts.bold(), "Đơn giá", columns[2] + 8f, y - 10f, 10);
-        writeText(content, fonts, fonts.bold(), "Thành tiền", columns[3] + 8f, y - 10f, 10);
+        writeText(content, fonts, fonts.bold(), "Nội dung", columns[0] + 8f, y - 10f, BODY_FONT_SIZE);
+        writeText(content, fonts, fonts.bold(), "Số lượng", columns[1] + 8f, y - 10f, BODY_FONT_SIZE);
+        writeText(content, fonts, fonts.bold(), "Đơn giá", columns[2] + 8f, y - 10f, BODY_FONT_SIZE);
+        writeText(content, fonts, fonts.bold(), "Thành tiền", columns[3] + 8f, y - 10f, BODY_FONT_SIZE);
         drawLine(content, left, y - rowHeight + 6f, right, y - rowHeight + 6f, new Color(210, 214, 220));
 
         y -= rowHeight;
         String itemName = productName(order) + " - " + invoiceTypeLabel(invoice.getInvoiceType());
-        writeText(content, fonts, fonts.regular(), itemName, columns[0] + 8f, y - 10f, 10);
-        writeText(content, fonts, fonts.regular(), "1", columns[1] + 8f, y - 10f, 10);
-        writeText(content, fonts, fonts.regular(), formatAmount(invoice.getAmount()), columns[2] + 8f, y - 10f, 10);
-        writeText(content, fonts, fonts.regular(), formatAmount(invoice.getAmount()), columns[3] + 8f, y - 10f, 10);
+        writeText(content, fonts, fonts.regular(), itemName, columns[0] + 8f, y - 10f, BODY_FONT_SIZE);
+        writeText(content, fonts, fonts.regular(), "1", columns[1] + 8f, y - 10f, BODY_FONT_SIZE);
+        writeText(content, fonts, fonts.regular(), formatAmount(invoice.getAmount()), columns[2] + 8f, y - 10f, BODY_FONT_SIZE);
+        writeText(content, fonts, fonts.regular(), formatAmount(invoice.getAmount()), columns[3] + 8f, y - 10f, BODY_FONT_SIZE);
         drawLine(content, left, y - rowHeight + 6f, right, y - rowHeight + 6f, new Color(230, 233, 238));
 
         y -= rowHeight + 10f;
@@ -220,8 +233,8 @@ public class InvoicePdfService {
     }
 
     private void drawLabelValue(PDPageContentStream content, PdfFonts fonts, String label, String value, float x, float y, float labelWidth) throws IOException {
-        writeText(content, fonts, fonts.bold(), label + ":", x, y, 10);
-        writeText(content, fonts, fonts.regular(), valueOrDash(value), x + labelWidth, y, 10);
+        writeText(content, fonts, fonts.bold(), label + ":", x, y, BODY_FONT_SIZE);
+        writeText(content, fonts, fonts.regular(), valueOrDash(value), x + labelWidth, y, BODY_FONT_SIZE);
     }
 
     private void writeCentered(
@@ -294,6 +307,11 @@ public class InvoicePdfService {
     }
 
     private PdfFonts loadFonts(PDDocument document) throws IOException {
+        Optional<PdfFonts> bundledFonts = bundledFonts(document);
+        if (bundledFonts.isPresent()) {
+            return bundledFonts.get();
+        }
+
         Optional<Path> regularPath = configuredFont(REGULAR_FONT_PATH_ENV)
                 .or(() -> firstExisting(REGULAR_FONT_CANDIDATES));
         Optional<Path> boldPath = configuredFont(BOLD_FONT_PATH_ENV)
@@ -313,6 +331,27 @@ public class InvoicePdfService {
                 new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD),
                 false
         );
+    }
+
+    private Optional<PdfFonts> bundledFonts(PDDocument document) throws IOException {
+        ClassPathResource regularResource = new ClassPathResource(BUNDLED_REGULAR_FONT);
+        if (!regularResource.exists()) {
+            return Optional.empty();
+        }
+
+        ClassPathResource boldResource = new ClassPathResource(BUNDLED_BOLD_FONT);
+        boolean hasBoldResource = boldResource.exists();
+        try (InputStream regularStream = regularResource.getInputStream()) {
+            PDFont regular = PDType0Font.load(document, regularStream);
+            PDFont bold = regular;
+            if (hasBoldResource) {
+                try (InputStream boldStream = boldResource.getInputStream()) {
+                    bold = PDType0Font.load(document, boldStream);
+                }
+            }
+            log.info("Using bundled invoice PDF fonts: regular={}, bold={}", BUNDLED_REGULAR_FONT, hasBoldResource ? BUNDLED_BOLD_FONT : BUNDLED_REGULAR_FONT);
+            return Optional.of(new PdfFonts(regular, bold, true));
+        }
     }
 
     private Optional<Path> configuredFont(String envName) {
