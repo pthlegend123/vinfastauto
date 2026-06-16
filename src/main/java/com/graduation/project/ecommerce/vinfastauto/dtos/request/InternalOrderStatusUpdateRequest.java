@@ -14,5 +14,7 @@ public class InternalOrderStatusUpdateRequest {
 
     private LocalDateTime handoverDate;
 
+    private String handoverLocation;
+
     private String reason;
 }

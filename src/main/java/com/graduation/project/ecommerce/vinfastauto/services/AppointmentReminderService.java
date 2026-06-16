@@ -103,6 +103,7 @@ public class AppointmentReminderService {
             String message = "Đơn hàng " + order.getOrderCode()
                     + " có lịch nhận xe vào " + formatDateTime(order.getHandoverDate())
                     + ". Xe: " + safeProductName(order.getProductSku()) + ".";
+            message += optionalLocation(order.getHandoverLocation());
             createReminderIfAbsentToday(
                     order.getCustomer().getCustomerCode(),
                     NotificationType.ORDER,

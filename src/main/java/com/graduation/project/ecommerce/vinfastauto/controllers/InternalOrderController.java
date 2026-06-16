@@ -98,6 +98,7 @@ public class InternalOrderController {
                 orderCode,
                 request.getNewStatus(),
                 request.getHandoverDate(),
+                request.getHandoverLocation(),
                 request.getReason(),
                 employeeCode
         );

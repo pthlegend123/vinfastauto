@@ -524,8 +524,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     private boolean canCreateFinalPayment(Order order, BigDecimal remainingAmount) {
         return remainingAmount.compareTo(BigDecimal.ZERO) > 0
-                && (order.getStatus() == OrderStatus.DEPOSIT_PAID
-                || order.getStatus() == OrderStatus.SALES_CONFIRMED);
+                && order.getStatus() == OrderStatus.SALES_CONFIRMED;
     }
 
     private boolean canCreateDirectPurchase(Order order, BigDecimal paidAmount, BigDecimal remainingAmount) {

@@ -299,6 +299,8 @@ public class OrderServiceImpl implements OrderService {
                 ? request.getDepositAmount()
                 : BigDecimal.ZERO;
         validateShowroomAmounts(totalPrice, depositAmount);
+        validateHandoverSchedule(OrderStatus.SALES_CONFIRMED, request.getHandoverDate(), request.getHandoverLocation());
+        String handoverLocation = normalizeReason(request.getHandoverLocation());
 
         inventoryService.reserveOne(sku.getSku());
 
@@ -310,6 +312,7 @@ public class OrderServiceImpl implements OrderService {
                 .depositAmount(depositAmount)
                 .totalPrice(totalPrice)
                 .handoverDate(request.getHandoverDate())
+                .handoverLocation(handoverLocation)
                 .status(OrderStatus.SALES_CONFIRMED)
                 .build();
 
@@ -331,7 +334,8 @@ public class OrderServiceImpl implements OrderService {
                     NotificationType.ORDER,
                     "Lịch nhận xe đã được xác nhận",
                     "Đơn hàng " + saved.getOrderCode() + " có lịch nhận xe vào "
-                            + formatDateTime(saved.getHandoverDate()) + ".",
+                            + formatDateTime(saved.getHandoverDate()) + "."
+                            + optionalHandoverLocation(saved.getHandoverLocation()),
                     saved.getOrderCode()
             );
         }
@@ -344,6 +348,7 @@ public class OrderServiceImpl implements OrderService {
             String orderCode,
             OrderStatus newStatus,
             LocalDateTime handoverDate,
+            String handoverLocation,
             String reason,
             String employeeCode
     ) {
@@ -351,7 +356,7 @@ public class OrderServiceImpl implements OrderService {
         OrderStatus oldStatus = order.getStatus();
 
         validateStatusTransition(order, oldStatus, newStatus);
-        validateHandoverDate(newStatus, handoverDate);
+        validateHandoverSchedule(newStatus, handoverDate, handoverLocation);
         validateRequiredReason(newStatus, reason);
 
         Employee employee = employeeRepository.findByEmployeeCode(employeeCode)
@@ -360,6 +365,7 @@ public class OrderServiceImpl implements OrderService {
         applyInventoryForStatusTransition(order, oldStatus, newStatus);
         if (newStatus == OrderStatus.SALES_CONFIRMED) {
             order.setHandoverDate(handoverDate);
+            order.setHandoverLocation(normalizeReason(handoverLocation));
         }
         order.setAssignedEmployee(employee);
         order.setStatus(newStatus);
@@ -381,7 +387,8 @@ public class OrderServiceImpl implements OrderService {
                     NotificationType.ORDER,
                     "Lịch nhận xe đã được xác nhận",
                     "Đơn hàng " + orderCode + " có lịch nhận xe vào "
-                            + formatDateTime(saved.getHandoverDate()) + ".",
+                            + formatDateTime(saved.getHandoverDate()) + "."
+                            + optionalHandoverLocation(saved.getHandoverLocation()),
                     orderCode
             );
         }
@@ -443,7 +450,8 @@ public class OrderServiceImpl implements OrderService {
                     NotificationType.ORDER,
                     "Lịch nhận xe mới đã được xác nhận",
                     "Đơn hàng " + orderCode + " có lịch nhận xe mới vào "
-                            + formatDateTime(saved.getHandoverDate()) + ".",
+                            + formatDateTime(saved.getHandoverDate()) + "."
+                            + optionalHandoverLocation(saved.getHandoverLocation()),
                     orderCode
             );
         }
@@ -581,8 +589,14 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
-    private void validateHandoverDate(OrderStatus newStatus, LocalDateTime handoverDate) {
+    private void validateHandoverSchedule(OrderStatus newStatus, LocalDateTime handoverDate, String handoverLocation) {
+        if (newStatus != OrderStatus.SALES_CONFIRMED) {
+            return;
+        }
         if (newStatus == OrderStatus.SALES_CONFIRMED && handoverDate == null) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
+        if (!StringUtils.hasText(normalizeReason(handoverLocation))) {
             throw new AppException(ErrorCode.INVALID_REQUEST);
         }
     }
@@ -732,5 +746,12 @@ public class OrderServiceImpl implements OrderService {
 
     private String formatDateTime(LocalDateTime value) {
         return value.format(DATE_TIME_FORMATTER);
+    }
+
+    private String optionalHandoverLocation(String location) {
+        if (!StringUtils.hasText(location)) {
+            return "";
+        }
+        return " Địa điểm nhận xe: " + location.trim() + ".";
     }
 }

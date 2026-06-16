@@ -17,5 +17,6 @@ public class InternalOrderCreateRequest {
     private BigDecimal depositAmount;
     private BigDecimal totalPrice;
     private LocalDateTime handoverDate;
+    private String handoverLocation;
     private String note;
 }

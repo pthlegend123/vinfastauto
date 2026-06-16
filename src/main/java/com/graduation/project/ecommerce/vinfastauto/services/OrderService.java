@@ -38,7 +38,7 @@ public interface OrderService {
             boolean isManager);
     OrderDto getOrderDetail(String orderCode, String employeeCode, boolean isManager);
     OrderDto createShowroomOrder(String employeeCode, InternalOrderCreateRequest request);
-    OrderDto updateOrderStatus(String orderCode, OrderStatus newStatus, LocalDateTime handoverDate, String reason, String employeeCode);
+    OrderDto updateOrderStatus(String orderCode, OrderStatus newStatus, LocalDateTime handoverDate, String handoverLocation, String reason, String employeeCode);
     OrderDto reviewHandoverReschedule(
             String orderCode,
             InternalHandoverRescheduleDecisionRequest request,

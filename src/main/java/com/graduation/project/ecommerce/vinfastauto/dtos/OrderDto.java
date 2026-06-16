@@ -32,6 +32,7 @@ public class OrderDto {
     private BigDecimal totalPrice;
     private LocalDateTime testDriveDate;
     private LocalDateTime handoverDate;
+    private String handoverLocation;
     private LocalDateTime requestedHandoverDate;
     private String handoverRescheduleReason;
     private String handoverRescheduleNote;

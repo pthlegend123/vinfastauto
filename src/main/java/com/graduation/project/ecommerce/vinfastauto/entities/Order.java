@@ -62,6 +62,9 @@ public class Order {
     @Column(name = "handover_date")
     private LocalDateTime handoverDate;
 
+    @Column(name = "handover_location", length = 255)
+    private String handoverLocation;
+
     @Column(name = "requested_handover_date")
     private LocalDateTime requestedHandoverDate;
 
