@@ -49,23 +49,33 @@ public class InvoicePdfService {
     private static final float LINE_HEIGHT = 16f;
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final Pattern DIACRITICS = Pattern.compile("\\p{InCombiningDiacriticalMarks}+");
+    private static final String REGULAR_FONT_PATH_ENV = "INVOICE_PDF_REGULAR_FONT_PATH";
+    private static final String BOLD_FONT_PATH_ENV = "INVOICE_PDF_BOLD_FONT_PATH";
 
     private static final List<String> REGULAR_FONT_CANDIDATES = List.of(
             "C:\\Windows\\Fonts\\arial.ttf",
             "C:\\Windows\\Fonts\\tahoma.ttf",
+            "/usr/share/fonts/truetype/msttcorefonts/Arial.ttf",
+            "/usr/share/fonts/truetype/msttcorefonts/arial.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/TTF/LiberationSans-Regular.ttf",
             "/usr/share/fonts/TTF/DejaVuSans.ttf",
             "/usr/share/fonts/dejavu/DejaVuSans.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-            "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     );
 
     private static final List<String> BOLD_FONT_CANDIDATES = List.of(
             "C:\\Windows\\Fonts\\arialbd.ttf",
             "C:\\Windows\\Fonts\\tahomabd.ttf",
+            "/usr/share/fonts/truetype/msttcorefonts/Arial_Bold.ttf",
+            "/usr/share/fonts/truetype/msttcorefonts/arialbd.ttf",
+            "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/liberation/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/TTF/LiberationSans-Bold.ttf",
             "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
             "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-            "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf"
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
     );
 
     private final NumberFormat currencyFormatter = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN"));
@@ -284,13 +294,16 @@ public class InvoicePdfService {
     }
 
     private PdfFonts loadFonts(PDDocument document) throws IOException {
-        Optional<Path> regularPath = firstExisting(REGULAR_FONT_CANDIDATES);
-        Optional<Path> boldPath = firstExisting(BOLD_FONT_CANDIDATES);
+        Optional<Path> regularPath = configuredFont(REGULAR_FONT_PATH_ENV)
+                .or(() -> firstExisting(REGULAR_FONT_CANDIDATES));
+        Optional<Path> boldPath = configuredFont(BOLD_FONT_PATH_ENV)
+                .or(() -> firstExisting(BOLD_FONT_CANDIDATES));
         if (regularPath.isPresent()) {
             PDFont regular = PDType0Font.load(document, regularPath.get().toFile());
             PDFont bold = boldPath.isPresent()
                     ? PDType0Font.load(document, boldPath.get().toFile())
                     : regular;
+            log.info("Using invoice PDF fonts: regular={}, bold={}", regularPath.get(), boldPath.orElse(regularPath.get()));
             return new PdfFonts(regular, bold, true);
         }
 
@@ -300,6 +313,21 @@ public class InvoicePdfService {
                 new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD),
                 false
         );
+    }
+
+    private Optional<Path> configuredFont(String envName) {
+        String configuredPath = System.getenv(envName);
+        if (!StringUtils.hasText(configuredPath)) {
+            return Optional.empty();
+        }
+
+        Path path = Paths.get(configuredPath.trim());
+        if (Files.isRegularFile(path)) {
+            return Optional.of(path);
+        }
+
+        log.warn("Configured invoice PDF font path from {} does not exist: {}", envName, configuredPath);
+        return Optional.empty();
     }
 
     private Optional<Path> firstExisting(List<String> candidates) {
