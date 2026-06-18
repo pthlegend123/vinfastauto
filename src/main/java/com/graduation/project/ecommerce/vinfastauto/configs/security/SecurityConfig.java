@@ -31,6 +31,7 @@ public class SecurityConfig {
                         "/internal/auth/forgot-password/reset",
                         "/otp/**",                                 // Luồng đăng ký OTP 3 bước
                         "/products/**",
+                        "/chatbot/**",
                         "/swagger-ui/**",
                         "/api-docs/**",
                         "/actuator/**",

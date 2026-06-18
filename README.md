@@ -83,6 +83,10 @@ VNP_HASH_SECRET=<vnpay-hash-secret>
 VNP_TMN_CODE=<vnpay-terminal-code>
 VNP_RETURN_URL=http://localhost:5173/payment-result
 VNP_INTERNAL_RETURN_URL=http://localhost:5174/payment-result
+
+GEMINI_API_KEY=<gemini-api-key>
+GEMINI_MODEL=gemini-3.1-flash-lite
+GEMINI_TIMEOUT_SECONDS=12
 ```
 
 Co the override bang environment variables thay vi `.env`.
