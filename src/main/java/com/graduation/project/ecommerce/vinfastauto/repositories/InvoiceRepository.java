@@ -20,6 +20,11 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Integer> {
 
     Optional<Invoice> findByInvoiceCode(String invoiceCode);
 
+    List<Invoice> findByStatusAndPaymentMethodAndCreatedAtBefore(
+            InvoiceStatus status,
+            PaymentMethod paymentMethod,
+            LocalDateTime createdAt);
+
     @Query("""
             SELECT i FROM Invoice i
             JOIN FETCH i.order o

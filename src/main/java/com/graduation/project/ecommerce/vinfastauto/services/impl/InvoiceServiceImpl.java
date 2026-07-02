@@ -334,20 +334,26 @@ public class InvoiceServiceImpl implements InvoiceService {
             return VnpayResponse.INVALID_AMOUNT;
         }
 
-        if ("00".equals(request.getVnp_ResponseCode())) {
-            invoice.setStatus(InvoiceStatus.PAID);
-            invoice.setBankTransactionId(request.getVnp_TransactionNo());
+        if (!"00".equals(request.getVnp_ResponseCode())) {
+            invoice.setStatus(InvoiceStatus.CANCELLED);
             invoice.setTransferContent(request.getVnp_OrderInfo());
             invoiceRepository.save(invoice);
-            applyPaidInvoiceEffects(invoice.getOrder(), invoice.getInvoiceType(), "VNPay");
+            return VnpayResponse.SUCCESS;
         }
+
+        invoice.setStatus(InvoiceStatus.PAID);
+        invoice.setBankTransactionId(request.getVnp_TransactionNo());
+        invoice.setTransferContent(request.getVnp_OrderInfo());
+        invoiceRepository.save(invoice);
+        applyPaidInvoiceEffects(invoice.getOrder(), invoice.getInvoiceType(), "VNPay");
         return VnpayResponse.SUCCESS;
     }
 
     private boolean canConfirmPendingInvoice(Invoice invoice) {
         OrderStatus status = invoice.getOrder().getStatus();
         return switch (invoice.getInvoiceType()) {
-            case DEPOSIT -> status == OrderStatus.PENDING_DEPOSIT;
+            case DEPOSIT -> status == OrderStatus.PENDING_DEPOSIT
+                    || canCreateShowroomDepositInvoice(invoice.getOrder(), calculatePaidSalesAmount(invoice.getOrder()));
             case FINAL_PAYMENT -> status == OrderStatus.DEPOSIT_PAID || status == OrderStatus.SALES_CONFIRMED;
             case DIRECT_PURCHASE -> status == OrderStatus.SALES_CONFIRMED;
             case REFUND -> false;
@@ -485,7 +491,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         BigDecimal remainingAmount = calculateRemainingAmount(order, paidAmount);
         switch (invoiceType) {
             case DEPOSIT -> {
-                if (order.getStatus() != OrderStatus.PENDING_DEPOSIT
+                if (!canCreateDepositInvoice(order, paidAmount)
                         || order.getDepositAmount().compareTo(amount) != 0) {
                     throw new AppException(ErrorCode.ORDER_INVALID_STATUS_FOR_INVOICE);
                 }
@@ -504,6 +510,19 @@ public class InvoiceServiceImpl implements InvoiceService {
             }
             case REFUND -> throw new AppException(ErrorCode.INVALID_REQUEST);
         }
+    }
+
+    private boolean canCreateDepositInvoice(Order order, BigDecimal paidAmount) {
+        if (order.getStatus() == OrderStatus.PENDING_DEPOSIT) {
+            return paidAmount.compareTo(BigDecimal.ZERO) == 0;
+        }
+        return canCreateShowroomDepositInvoice(order, paidAmount);
+    }
+
+    private boolean canCreateShowroomDepositInvoice(Order order, BigDecimal paidAmount) {
+        return order.getStatus() == OrderStatus.SALES_CONFIRMED
+                && order.getDepositAmount().compareTo(BigDecimal.ZERO) > 0
+                && paidAmount.compareTo(BigDecimal.ZERO) == 0;
     }
 
     private BigDecimal resolveInvoiceAmount(Order order, InvoiceType invoiceType, BigDecimal requestedAmount) {
